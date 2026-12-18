@@ -2,7 +2,7 @@
 
 Daily run (default): last 5 days, so late revisions are picked up.
     python scripts/update_data.py
-Backfill one range (split by month automatically):
+Backfill one range (split into yearly chunks automatically):
     python scripts/update_data.py --start 2024-01-01 --end 2026-12-17
 Only some steps:
     python scripts/update_data.py --only prices,flows
@@ -21,10 +21,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from powermon.pipeline import update  # noqa: E402
 
 
-def month_chunks(start: pd.Timestamp, end: pd.Timestamp):
+def chunks(start: pd.Timestamp, end: pd.Timestamp, days: int):
+    """Long backfills go in large chunks: Energy-Charts allows 2 calls/min per endpoint, so fewer,
+    bigger calls (one year of 15-min data per call) keep a 3-year backfill near one hour."""
     cur = start
     while cur <= end:
-        stop = min(cur + pd.offsets.MonthEnd(0), end)
+        stop = min(cur + pd.Timedelta(days=days - 1), end)
         yield cur, stop
         cur = stop + pd.Timedelta(days=1)
 
@@ -35,6 +37,7 @@ def main() -> int:
     ap.add_argument("--end")
     ap.add_argument("--days", type=int, default=5)
     ap.add_argument("--only")
+    ap.add_argument("--chunk-days", type=int, default=366)
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args()
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO, format="%(asctime)s %(message)s")
@@ -43,7 +46,7 @@ def main() -> int:
     start = pd.Timestamp(a.start) if a.start else end - pd.Timedelta(days=a.days)
     only = set(a.only.split(",")) if a.only else None
     failures = 0
-    for s, e in month_chunks(start, end):
+    for s, e in chunks(start, end, a.chunk_days):
         status = update(f"{s:%Y-%m-%d}", f"{e:%Y-%m-%d}", only)
         failures += sum(1 for v in status.values() if v.get("ok") is False)
     logging.info("done, %d failed steps (see data/_status.json)", failures)

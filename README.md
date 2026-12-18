@@ -38,7 +38,7 @@ Details, endpoints and licences: [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md).
 3. **Settings → Actions → General → Workflow permissions: Read and write.**
 4. Optional: **Settings → Secrets → Actions → `ENTSOE_API_KEY`** once the token arrives.
 5. **Actions → Daily data update → Run workflow** with `start = 2024-01-01` to backfill history
-   (Energy-Charts allows 2 calls/min per endpoint, so the first run takes 1-2 hours; later runs a few minutes).
+   (Energy-Charts allows 2 calls/min per endpoint, so the first run takes about 1-1.5 hours; later runs a few minutes).
 6. Share the Pages URL with the analysts.
 
 ## Local use
