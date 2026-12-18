@@ -1,0 +1,7 @@
+date,series,value,unit,source,entered_by
+2026-11-30,OMIP_ES_DEC26,185.00,EUR/MWh,OMIP via EFE/Infobae 30-Nov-2026,Ramon
+2026-11-30,OMIP_ES_Q1-27,164.56,EUR/MWh,OMIP via EFE/Infobae 30-Nov-2026,Ramon
+2026-11-30,OMIP_ES_CAL-27,121.06,EUR/MWh,OMIP via EFE/Infobae 30-Nov-2026,Ramon
+2026-12-03,TTF_M1,84.00,EUR/MWh,Watt-Logic 06-Dec-2026 (approx. front-month on 3-Dec),Ramon
+2026-12-14,EUA_DEC26,79.71,EUR/t,S&P Global 14-Dec-2026 (intraday 11:09 GMT),Ramon
+2026-12-16,TTF_M1,68.88,EUR/MWh,OilPriceAPI 16-Dec-2026,Ramon

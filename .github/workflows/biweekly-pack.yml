@@ -1,0 +1,45 @@
+name: Biweekly report packs
+
+# Runs on the 16th (pack for 1st-15th) and the 1st (pack for 16th-end of previous month).
+on:
+  schedule:
+    - cron: "17 15 1,16 * *"
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "Period start (YYYY-MM-DD), empty = last complete half-month"
+        required: false
+      end:
+        description: "Period end (YYYY-MM-DD)"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Build packs
+        run: |
+          if [ -n "${{ inputs.start }}" ]; then
+            python scripts/build_pack.py --start "${{ inputs.start }}" --end "${{ inputs.end }}"
+          else
+            python scripts/build_pack.py
+          fi
+      - name: Zip and publish as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PERIOD=$(ls packs | sort | tail -1)
+          (cd packs && zip -r "../packs_${PERIOD}.zip" "${PERIOD}")
+          gh release create "pack-${PERIOD}" "packs_${PERIOD}.zip" \
+            --title "Report pack ${PERIOD}" \
+            --notes "Figures, tables.xlsx and Word skeletons for each market. Download, fill Parts 0-5, then open a PR in the reports repo." \
+            || gh release upload "pack-${PERIOD}" "packs_${PERIOD}.zip" --clobber

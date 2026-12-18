@@ -1,0 +1,101 @@
+# BECC Power Markets: market definitions.
+# Changing these lists changes what every report shows, so edit them only at the start
+# of a season (the club guidelines ask for fixed metrics from report to report).
+
+timezone: Europe/Paris          # all report periods and daily aggregates are in CET/CEST
+history_start: "2024-01-01"     # first date fetched when the store is empty
+
+markets:
+  gb:
+    name: Great Britain
+    analyst: TBD
+    currency: GBP
+    elexon: true                # prices (MID), generation by fuel, interconnector flows, demand
+    weather:                    # [lat, lon, weight (metro pop, millions), label]
+      - [51.51, -0.13, 9.6, London]
+      - [53.48, -2.24, 2.9, Manchester]
+      - [52.49, -1.89, 2.9, Birmingham]
+      - [53.80, -1.55, 1.9, Leeds]
+      - [55.86, -4.25, 1.8, Glasgow]
+  de:
+    name: Germany
+    analyst: TBD
+    currency: EUR
+    bzn: [DE-LU]
+    ec_country: [de]
+    weather:
+      - [52.52, 13.40, 4.5, Berlin]
+      - [53.55, 9.99, 3.3, Hamburg]
+      - [48.14, 11.58, 2.9, Munich]
+      - [51.23, 6.78, 10.0, Rhine-Ruhr]
+      - [50.11, 8.68, 2.7, Frankfurt]
+      - [48.78, 9.18, 2.8, Stuttgart]
+  fr:
+    name: France
+    analyst: TBD
+    currency: EUR
+    bzn: [FR]
+    ec_country: [fr]
+    weather:
+      - [48.86, 2.35, 12.3, Paris]
+      - [45.76, 4.84, 2.3, Lyon]
+      - [43.30, 5.37, 1.9, Marseille]
+      - [43.60, 1.44, 1.5, Toulouse]
+      - [50.63, 3.06, 1.5, Lille]
+      - [44.84, -0.58, 1.4, Bordeaux]
+  nordics:
+    name: Nordics
+    analyst: TBD
+    currency: EUR
+    bzn: [NO1, NO2, NO3, NO4, NO5, SE1, SE2, SE3, SE4, DK1, DK2, FI]
+    chart_zones: [NO2, SE3, DK1, FI]   # zones drawn in charts (all zones still appear in tables)
+    ec_country: ["no", se, dk, fi]   # "no" quoted: YAML reads bare no as false
+    weather:
+      - [59.91, 10.75, 1.6, Oslo]
+      - [59.33, 18.07, 2.4, Stockholm]
+      - [57.71, 11.97, 1.1, Gothenburg]
+      - [55.68, 12.57, 2.1, Copenhagen]
+      - [60.17, 24.94, 1.6, Helsinki]
+      - [60.39, 5.32, 0.4, Bergen]
+  iberia:
+    name: Iberian Peninsula
+    analyst: Ramon (Head of Power)
+    currency: EUR
+    bzn: [ES, PT]
+    ec_country: [es, pt]
+    redata: true                # REE REData: Spanish generation mix, demand, scheduled exchanges by border
+    weather:
+      - [40.42, -3.70, 6.8, Madrid]
+      - [41.39, 2.17, 5.7, Barcelona]
+      - [39.47, -0.38, 2.5, Valencia]
+      - [37.39, -5.98, 1.5, Sevilla]
+      - [43.26, -2.93, 1.0, Bilbao]
+      - [41.65, -0.89, 0.8, Zaragoza]
+      - [36.72, -4.42, 1.0, Malaga]
+      - [38.72, -9.14, 2.9, Lisboa]
+      - [41.15, -8.61, 1.7, Porto]
+
+# Price spreads tracked in the Interconnections section. Order matters: spread = a - b.
+# Capacities are indicative (MW) and only used for chart annotations; check them each season.
+borders:
+  - {a: ES, b: FR, name: "Spain-France", capacity_mw: 2800}
+  - {a: ES, b: PT, name: "Spain-Portugal", capacity_mw: 4200}
+  - {a: FR, b: DE-LU, name: "France-Germany", capacity_mw: 3000}
+  - {a: GB, b: FR, name: "GB-France (IFA, IFA2, ElecLink)", capacity_mw: 4000}
+  - {a: GB, b: NO2, name: "GB-Norway (NSL)", capacity_mw: 1400}
+  - {a: GB, b: DK1, name: "GB-Denmark (Viking)", capacity_mw: 1400}
+  - {a: DE-LU, b: NO2, name: "Germany-Norway (NordLink)", capacity_mw: 1400}
+  - {a: DE-LU, b: DK1, name: "Germany-DK1", capacity_mw: 3500}
+  - {a: DE-LU, b: SE4, name: "Germany-SE4 (Baltic Cable)", capacity_mw: 600}
+  - {a: SE3, b: FI, name: "SE3-Finland (Fenno-Skan)", capacity_mw: 1200}
+  - {a: NO2, b: DK1, name: "NO2-DK1 (Skagerrak)", capacity_mw: 1700}
+
+# Countries whose physical cross-border flows are fetched (Energy-Charts /cbpf, + = import).
+flow_countries: [es, pt, fr, de, "no", se, dk, fi]
+
+# Fuel-switching assumptions for indicative clean spark / dark spreads.
+spreads:
+  ccgt_efficiency: 0.52
+  coal_efficiency: 0.38
+  gas_emission_factor_t_per_mwh_th: 0.202
+  coal_emission_factor_t_per_mwh_th: 0.341
