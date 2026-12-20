@@ -1,193 +1,193 @@
 {
-  "updated_utc": "2026-12-20T18:10:35+00:00",
+  "updated_utc": "2026-12-20T22:07:04+00:00",
   "window": [
-    "2026-12-15",
+    "2026-01-02",
     "2026-12-20"
   ],
   "steps": {
     "price_da/DE-LU": {
       "ok": true,
-      "rows": 672
+      "rows": 33980
     },
     "price_da/DK1": {
       "ok": true,
-      "rows": 672
+      "rows": 33980
     },
     "price_da/DK2": {
       "ok": true,
-      "rows": 672
+      "rows": 33980
     },
     "price_da/ES": {
       "ok": true,
-      "rows": 672
+      "rows": 33980
     },
     "price_da/FI": {
       "ok": true,
-      "rows": 672
+      "rows": 33976
     },
     "price_da/FR": {
       "ok": true,
-      "rows": 672
+      "rows": 33980
     },
     "price_da/NO1": {
       "ok": true,
-      "rows": 672
+      "rows": 33980
     },
     "price_da/NO2": {
       "ok": true,
-      "rows": 672
+      "rows": 33980
     },
     "price_da/NO3": {
       "ok": true,
-      "rows": 672
+      "rows": 33980
     },
     "price_da/NO4": {
       "ok": true,
-      "rows": 672
+      "rows": 33980
     },
     "price_da/NO5": {
       "ok": true,
-      "rows": 672
+      "rows": 33980
     },
     "price_da/PT": {
       "ok": true,
-      "rows": 672
+      "rows": 33984
     },
     "price_da/SE1": {
       "ok": true,
-      "rows": 672
+      "rows": 33980
     },
     "price_da/SE2": {
       "ok": true,
-      "rows": 672
+      "rows": 33980
     },
     "price_da/SE3": {
       "ok": true,
-      "rows": 672
+      "rows": 33980
     },
     "price_da/SE4": {
       "ok": true,
-      "rows": 672
+      "rows": 33980
     },
     "generation+load/de": {
       "ok": true,
-      "rows": 1288
+      "rows": 67942
     },
     "generation+load/dk": {
-      "ok": false,
-      "error": "HTTPError: 404 Client Error: Not Found for url: https://api.energy-charts.info/public_power?country=dk&start=2026-12-15&end=2026-12-20"
+      "ok": true,
+      "rows": 59008
     },
     "generation+load/es": {
       "ok": true,
-      "rows": 1286
+      "rows": 67938
     },
     "generation+load/fi": {
       "ok": true,
-      "rows": 1296
+      "rows": 67936
     },
     "generation+load/fr": {
       "ok": true,
-      "rows": 1288
+      "rows": 67936
     },
     "generation+load/no": {
       "ok": true,
-      "rows": 1280
+      "rows": 67936
     },
     "generation+load/pt": {
       "ok": true,
-      "rows": 316
+      "rows": 16982
     },
     "generation+load/se": {
       "ok": true,
-      "rows": 1286
+      "rows": 67934
     },
     "flows/es": {
       "ok": true,
-      "rows": 644
+      "rows": 33969
     },
     "flows/pt": {
       "ok": true,
-      "rows": 640
+      "rows": 33969
     },
     "flows/fr": {
       "ok": true,
-      "rows": 644
+      "rows": 33969
     },
     "flows/de": {
       "ok": true,
-      "rows": 644
+      "rows": 33969
     },
     "flows/no": {
       "ok": true,
-      "rows": 644
+      "rows": 33969
     },
     "flows/se": {
       "ok": true,
-      "rows": 644
+      "rows": 33969
     },
     "flows/dk": {
       "ok": true,
-      "rows": 644
+      "rows": 33969
     },
     "flows/fi": {
       "ok": true,
-      "rows": 648
+      "rows": 33969
     },
     "price_da/GB (Elexon MID)": {
       "ok": true,
-      "rows": 324
+      "rows": 17031
     },
     "generation/gb (FUELHH)": {
       "ok": true,
-      "rows": 648
+      "rows": 33976
     },
     "load/gb": {
       "ok": true,
-      "rows": 324
+      "rows": 16988
     },
     "redata/generation_es": {
-      "ok": true,
-      "rows": 5
+      "ok": false,
+      "error": "ValueError: Tz-aware datetime.datetime cannot be converted to datetime64 unless utc=True"
     },
     "redata/demand_es": {
-      "ok": true,
-      "rows": 5
+      "ok": false,
+      "error": "ValueError: Tz-aware datetime.datetime cannot be converted to datetime64 unless utc=True"
     },
     "redata/exchanges_FR": {
-      "ok": true,
-      "rows": 7
+      "ok": false,
+      "error": "ValueError: Tz-aware datetime.datetime cannot be converted to datetime64 unless utc=True"
     },
     "redata/exchanges_PT": {
-      "ok": true,
-      "rows": 7
+      "ok": false,
+      "error": "ValueError: Tz-aware datetime.datetime cannot be converted to datetime64 unless utc=True"
     },
     "redata/exchanges_MA": {
-      "ok": true,
-      "rows": 7
+      "ok": false,
+      "error": "ValueError: Tz-aware datetime.datetime cannot be converted to datetime64 unless utc=True"
     },
     "redata/exchanges_AD": {
-      "ok": true,
-      "rows": 7
+      "ok": false,
+      "error": "ValueError: Tz-aware datetime.datetime cannot be converted to datetime64 unless utc=True"
     },
     "weather/gb": {
       "ok": true,
-      "rows": 7
+      "rows": 353
     },
     "weather/de": {
       "ok": true,
-      "rows": 7
+      "rows": 353
     },
     "weather/fr": {
       "ok": true,
-      "rows": 7
+      "rows": 353
     },
     "weather/nordics": {
       "ok": true,
-      "rows": 7
+      "rows": 353
     },
     "weather/iberia": {
       "ok": true,
-      "rows": 7
+      "rows": 353
     },
     "entsoe": {
       "ok": null,
