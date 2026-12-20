@@ -1,15 +1,19 @@
 # BECC Power Monitor
 
-Data pipeline, dashboard and report packs for the **Bayes Energy & Commodities Club, Power Markets team**.
+Data pipeline, web dashboard and report packs for the **Bayes Energy & Commodities Club, Power Markets team**.
 Five desks: Great Britain, Germany, France, Nordics, Iberian Peninsula, plus a cross-border
 **Interconnections** section.
+
+**Analysts only need the website** (GitHub Pages URL shared by the Head of Power): pick a region and a
+biweekly period, read the charts, and press **Download .xlsx** for the data behind them. This README is
+for whoever maintains the pipeline.
 
 What it does, without anyone touching it:
 
 | When | What | Where |
 |---|---|---|
 | Every day, 13:37 UTC | Fetches prices, generation, demand, cross-border flows and temperatures; commits them to `data/` | GitHub Actions `daily.yml` |
-| Every day, after the fetch | Rebuilds the dashboard (one page per market + interconnections) | GitHub Pages |
+| Every day, after the fetch | Rebuilds the web app: region and period selectors, generation mix, daily generation, interconnection map, import/export, day-ahead price vs the two previous years, weather, .xlsx export | GitHub Pages |
 | 1st and 16th of each month | Builds the **report pack** for the half-month just closed: figures, `tables.xlsx` and a Word skeleton per market | Release `pack-YYYY-MM-DD_YYYY-MM-DD` |
 
 Analysts download their pack, write Parts 0 to 5 in the Word skeleton, and open a pull request in the
@@ -24,7 +28,7 @@ reports repo (`becc-power-reports`).
 | Cross-border physical flows | Energy-Charts `cbpf` | all neighbours of each country |
 | Spain detail: mix, demand, scheduled exchanges FR/PT/MA/AD | REE REData | ES |
 | GB: generation by fuel, interconnector flows, demand, MID price | Elexon Insights (BMRS) | GB |
-| Temperature (population-weighted) | Open-Meteo archive | all |
+| Temperature, precipitation, 10 m wind (population-weighted) | Open-Meteo archive | all |
 | EUR/GBP | ECB Data Portal | GB conversion |
 | Forwards, TTF, EUA, coal | **manual** (`config/manual_inputs.csv`, from Bloomberg/ICE/OMIP/EEX) | all |
 
@@ -47,7 +51,7 @@ Details, endpoints and licences: [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md).
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python scripts/update_data.py --start 2026-11-01 --end 2026-12-17   # fetch
-python scripts/build_site.py                                         # site/ -> open site/index.html
+python scripts/build_site.py                                         # site/ -> serve it: python -m http.server -d site
 python scripts/build_pack.py --market iberia --start 2026-12-01 --end 2026-12-15
 pytest                                                               # offline tests on a Dec-2026 snapshot
 ```
@@ -60,7 +64,8 @@ config/manual_inputs.csv   forwards / fuels / carbon typed in weekly (with sourc
 src/powermon/sources/      one adapter per API
 src/powermon/metrics.py    the fixed benchmark metrics (see docs/METRICS.md)
 src/powermon/charts.py     static report charts (one house style, colour-blind-checked palette)
-src/powermon/site.py       dashboard builder
+src/powermon/webdata.py    daily JSON for the web app (site/data/)
+web/                       the web app (index.html, app.js, style.css, geo/ map in ETRS89-LAEA km)
 src/powermon/pack.py       report pack + Word skeleton (Parts 0-5)
 data/                      Parquet store, data/<dataset>/<key>/<YYYY-MM>.parquet
 tests/                     parser and metric tests, Dec-2026 snapshot in tests/fixtures

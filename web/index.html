@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BECC Power Monitor</title>
+<meta name="description" content="Biweekly European power market view: generation, prices, interconnection flows and weather.">
+<meta name="claude:search" content="BECC power monitor dashboard Europe Iberia interconnections day-ahead prices generation mix weather">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <div>
+      <div class="title">BECC Power Monitor</div>
+      <div class="sub" id="updated">Loading data…</div>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="seg" id="region" role="tablist" aria-label="Region"></div>
+    <div class="period">
+      <button class="icon" id="prev" aria-label="Previous period">‹</button>
+      <select id="period" aria-label="Period"></select>
+      <button class="icon" id="next" aria-label="Next period">›</button>
+    </div>
+  </div>
+  <button class="dl" id="download" title="Download the selected region and period as an Excel file">
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m0 0 3.2-3.2M8 10 4.8 6.8M3 13h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Download .xlsx</span>
+  </button>
+</header>
+
+<section class="kpis" id="kpis" aria-label="Key figures"></section>
+
+<main class="grid">
+  <div class="col">
+    <article class="card" id="c-mix">
+      <h2>Generation mix</h2><p class="hint" id="h-mix"></p>
+      <div class="chart" id="mix" style="height:250px"></div>
+    </article>
+    <article class="card" id="c-daily">
+      <h2>Daily generation by technology</h2><p class="hint">GWh per day · line = demand</p>
+      <div class="chart" id="daily" style="height:330px"></div>
+    </article>
+  </div>
+  <div class="col wide">
+    <article class="card" id="c-map">
+      <div class="head"><h2>Interconnections</h2><p class="hint" id="h-map"></p></div>
+      <div class="chart" id="map" style="height:520px"></div>
+    </article>
+    <article class="card" id="c-flows">
+      <h2 id="t-flows">Imports and exports by border</h2><p class="hint" id="h-flows"></p>
+      <div class="chart" id="flows" style="height:240px"></div>
+    </article>
+  </div>
+  <div class="col">
+    <article class="card" id="c-price">
+      <div class="head row"><div><h2>Day-ahead price</h2><p class="hint">Daily base, €/MWh · same days in previous years</p></div>
+        <select id="zone" class="mini" aria-label="Price zone"></select></div>
+      <div class="chart" id="price" style="height:262px"></div>
+    </article>
+    <article class="card" id="c-wx">
+      <h2>Weather</h2><p class="hint" id="h-wx">Population-weighted daily means · dashed = last year</p>
+      <div class="chart" id="wx" style="height:330px"></div>
+    </article>
+  </div>
+</main>
+
+<footer class="foot" id="foot"></footer>
+<script src="app.js"></script>
+</body>
+</html>

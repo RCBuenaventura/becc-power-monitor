@@ -77,13 +77,32 @@ def test_mix_and_flows(december_store):
 
 
 # ---------- end to end ----------
-def test_pack_and_site_build(december_store, tmp_path, monkeypatch):
-    from powermon import pack, site
+def test_pack_build(december_store, tmp_path, monkeypatch):
+    from powermon import pack
 
     monkeypatch.setattr(pack, "PACK_DIR", tmp_path / "packs")
-    monkeypatch.setattr(site, "SITE_DIR", tmp_path / "site")
     out = pack.build("iberia", DEC)
     assert any(out.glob("*.docx")) and (out / "tables.xlsx").exists()
     assert len(list((out / "figures").glob("*.png"))) >= 5
     out = pack.build("interconnections", DEC)
     assert any(out.glob("*.docx"))
+
+
+def test_web_build(december_store, tmp_path):
+    import json
+
+    from powermon import webdata
+
+    info = webdata.build_site(tmp_path / "site")
+    assert (tmp_path / "site" / "index.html").exists() and (tmp_path / "site" / "geo" / "europe-laea.json").exists()
+    daily = json.loads((tmp_path / "site" / "data" / "daily.json").read_text())
+    meta = json.loads((tmp_path / "site" / "data" / "meta.json").read_text())
+    assert info["days"] == len(daily["dates"]) and meta["last_date"] == daily["dates"][-1]
+    i = daily["dates"].index("2026-12-10")
+    assert daily["price"]["ES"][i] is not None
+    assert set(meta["regions"]) == {"europe", "iberia", "fr", "de", "gb", "nordics"}
+    # every array lines up with the date axis
+    for z, arr in daily["price"].items():
+        assert len(arr) == len(daily["dates"]), z
+    for k, arr in daily["flows"].items():
+        assert len(arr) == len(daily["dates"]), k
