@@ -55,16 +55,12 @@ TECH_COLORS = {"Coal": "#ec4647", "Nuclear": "#6a4ce2", "Other renewables": "#ee
 SLOTS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 
 SOURCES = [
-    {"name": "Energy-Charts (Fraunhofer ISE)", "url": "https://api.energy-charts.info", "licence": "CC BY 4.0",
-     "used_for": "Day-ahead prices (EU zones), generation and load (EU countries), physical cross-border flows"},
-    {"name": "Red Electrica REData", "url": "https://apidatos.ree.es", "licence": "REE terms of use",
-     "used_for": "Spain generation by technology, demand, scheduled exchange with Morocco"},
-    {"name": "Elexon Insights (BMRS)", "url": "https://data.elexon.co.uk", "licence": "Elexon BMRS licence",
-     "used_for": "GB generation by fuel, demand outturn, interconnector flows, Market Index price (MID)"},
-    {"name": "Open-Meteo", "url": "https://open-meteo.com", "licence": "CC BY 4.0",
-     "used_for": "Population-weighted daily temperature, precipitation and 10 m wind"},
-    {"name": "ECB Data Portal", "url": "https://data.ecb.europa.eu", "licence": "ECB terms of use",
-     "used_for": "EUR/GBP reference rate for GB prices"},
+    {"id": "ec", "name": "Energy-Charts", "url": "https://www.energy-charts.info"},
+    {"id": "ree", "name": "Red Eléctrica (REData)", "url": "https://www.ree.es/en/datos"},
+    {"id": "elexon", "name": "Elexon Insights", "url": "https://bmrs.elexon.co.uk"},
+    {"id": "entsoe", "name": "ENTSO-E Transparency Platform", "url": "https://transparency.entsoe.eu"},
+    {"id": "ecb", "name": "ECB Data Portal", "url": "https://data.ecb.europa.eu"},
+    {"id": "om", "name": "Open-Meteo", "url": "https://open-meteo.com"},
 ]
 
 
@@ -162,6 +158,8 @@ def build(out_dir: Path | None = None) -> dict:
         d = store.read("price_da", z)
         if not d.empty:
             prices[z] = _daily_mean(d["price"])
+    gb_raw = store.read("price_da", "GB")
+    gbp = _daily_mean(gb_raw["price_gbp"]) if not gb_raw.empty and "price_gbp" in gb_raw else None
     gen = {c: _country_generation(c) for c in REGIONS["europe"]["countries"]}
     load = {c: _country_load(c) for c in REGIONS["europe"]["countries"]}
     flows = _flows()
@@ -220,6 +218,7 @@ def build(out_dir: Path | None = None) -> dict:
     daily = {
         "dates": [f"{d:%Y-%m-%d}" for d in dates],
         "price": {z: _round(col(s).values, 2) for z, s in prices.items()},
+        "price_gbp": {"GB": _round(col(gbp).values, 2)} if gbp is not None else {},
         "gen": region_gen,
         "load": region_load,
         "weather": region_weather,

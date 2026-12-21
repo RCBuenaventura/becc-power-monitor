@@ -129,3 +129,9 @@ button, select { font: inherit; color: inherit; }
   .grid { grid-template-columns: 1fr; padding: 16px; }
   .foot { padding: 8px 16px 24px; }
 }
+
+.tools { display: flex; align-items: center; gap: 6px; flex: none; }
+.cur { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; padding: 2px; background: var(--card); }
+.cur[hidden] { display: none; }
+.cur button { border: 0; background: transparent; min-width: 26px; height: 24px; border-radius: 4px; cursor: pointer; color: var(--ink2); font-weight: 600; font-size: 12px; }
+.cur button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }

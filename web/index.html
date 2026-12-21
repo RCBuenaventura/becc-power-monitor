@@ -49,7 +49,7 @@
       <div class="chart" id="mix" style="height:250px"></div>
     </article>
     <article class="card" id="c-daily">
-      <h2>Daily generation by technology</h2><p class="hint">GWh per day · line = demand</p>
+      <h2>Daily generation mix</h2><p class="hint">GWh per day</p>
       <div class="chart" id="daily" style="height:330px"></div>
     </article>
   </div>
@@ -66,12 +66,13 @@
   </div>
   <div class="col">
     <article class="card" id="c-price">
-      <div class="head row"><div><h2>Day-ahead price</h2><p class="hint">Daily base, €/MWh · same days in previous years</p></div>
-        <select id="zone" class="mini" aria-label="Price zone"></select></div>
+      <div class="head row"><div><h2>Day-ahead price</h2><p class="hint" id="h-price">Daily base, €/MWh</p></div>
+        <div class="tools"><div class="cur" id="cur" role="group" aria-label="Currency" hidden><button data-c="EUR">€</button><button data-c="GBP">£</button></div>
+        <select id="zone" class="mini" aria-label="Price zone"></select></div></div>
       <div class="chart" id="price" style="height:262px"></div>
     </article>
     <article class="card" id="c-wx">
-      <h2>Weather</h2><p class="hint" id="h-wx">Population-weighted daily means · dashed = last year</p>
+      <h2>Weather</h2><p class="hint" id="h-wx">dashed = last year</p>
       <div class="chart" id="wx" style="height:330px"></div>
     </article>
   </div>

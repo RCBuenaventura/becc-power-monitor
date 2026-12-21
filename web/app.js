@@ -2,7 +2,7 @@
    Data: data/meta.json + data/daily.json (built by src/powermon/webdata.py), geo/ (map). */
 "use strict";
 
-const S = { meta: null, D: null, idx: new Map(), periods: [], region: "europe", period: null, zone: null, charts: {} };
+const S = { meta: null, D: null, idx: new Map(), periods: [], region: "europe", period: null, zone: null, cur: "GBP", charts: {} };
 const $ = (id) => document.getElementById(id);
 const fmt = (v, nd = 1) => (v == null || !isFinite(v) ? "–" : v.toLocaleString("en-GB", { minimumFractionDigits: nd, maximumFractionDigits: nd }));
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -56,6 +56,9 @@ const sum = (a) => { const v = a.filter((x) => x != null); return v.length ? v.r
 const has = (a) => a.some((x) => x != null);
 const region = () => S.meta.regions[S.region];
 
+/** Price series for the selected zone and currency (GB can be shown in £, as Elexon publishes it). */
+function priceArr(z) { return z === "GB" && S.cur === "GBP" && S.D.price_gbp && S.D.price_gbp.GB ? S.D.price_gbp.GB : S.D.price[z] || []; }
+const priceUnit = (z) => (z === "GB" && S.cur === "GBP" ? "£/MWh" : "€/MWh");
 function genFor(dates) {
   const g = S.D.gen[S.region] || {}; const out = {};
   for (const t of Object.keys(S.meta.tech_colors)) if (g[t]) out[t] = take(g[t], dates);
@@ -127,6 +130,7 @@ function render() {
   const gen = genFor(dates);
   const ctx = { p, t, dates, ly, ly2, pdates, labels, gen };
   renderKpis(ctx); renderMix(ctx); renderDaily(ctx); renderMap(ctx); renderFlows(ctx); renderPrice(ctx); renderWeather(ctx);
+  footer();
   writeHash();
 }
 
@@ -137,7 +141,7 @@ function delta(cur, ref, unit = "%") {
   return `${arrow} ${d > 0 ? "+" : ""}${fmt(d, 1)}${unit === "%" ? "%" : " " + unit}`;
 }
 function renderKpis({ dates, ly, pdates, gen }) {
-  const z = S.zone, P = S.D.price[z] || [];
+  const z = S.zone, P = priceArr(z);
   const price = mean(take(P, dates)), priceP = mean(take(P, pdates)), priceL = mean(take(P, ly));
   const L = S.D.load[S.region] || [];
   const dem = mean(take(L, dates)), demL = mean(take(L, ly));
@@ -151,7 +155,7 @@ function renderKpis({ dates, ly, pdates, gen }) {
   const W = (S.D.weather[S.region] || {}).temp_pw || [];
   const tmp = mean(take(W, dates)), tmpL = mean(take(W, ly));
   const items = [
-    { l: `Day-ahead base · ${z}`, v: fmt(price, 1), u: "€/MWh", d: [`${delta(price, priceP)} vs prev.`, `${delta(price, priceL)} YoY`] },
+    { l: `Day-ahead base · ${z}`, v: fmt(price, 1), u: priceUnit(z), d: [`${delta(price, priceP)} vs prev.`, `${delta(price, priceL)} YoY`] },
     { l: "Demand", v: fmt(dem == null ? null : dem / 24, 1), u: "GW avg", d: [`${delta(dem, demL)} YoY`] },
     { l: "Renewable share of generation", v: fmt(res, 1), u: "%", d: [`${delta(res, resL, "pp")} YoY`] },
     { l: S.region === "europe" ? "Net imports from outside the 9 markets" : `Net imports · ${region().name}`, v: fmt(imp == null ? null : imp / 1000, 2), u: "GW",
@@ -194,7 +198,7 @@ function renderMix({ t, gen }) {
 function renderDaily({ t, labels, gen, dates }) {
   const techs = Object.keys(gen).filter((k) => has(gen[k]));
   if (!techs.length) return empty("daily");
-  const c = chart("daily"), L = take(S.D.load[S.region] || [], dates);
+  const c = chart("daily");
   c.setOption({
     ...base(t), legend: legend(t, { left: 0, right: "auto", top: 0, itemGap: 8, textStyle: { color: t.ink, fontSize: 10 } }),
     grid: { left: 40, right: 8, top: 52, bottom: 24 },
@@ -202,7 +206,6 @@ function renderDaily({ t, labels, gen, dates }) {
     tooltip: { ...base(t).tooltip, valueFormatter: (v) => (v == null ? "–" : fmt(v, 0) + " GWh") },
     series: [
       ...techs.map((k) => ({ name: k, type: "bar", stack: "g", barCategoryGap: "22%", data: gen[k], itemStyle: { color: S.meta.tech_colors[k], borderColor: t.card, borderWidth: 1 }, emphasis: { focus: "series" } })),
-      ...(has(L) ? [{ name: "Demand", type: "line", data: L, symbol: "none", lineStyle: { color: t.ink, width: 1.5, type: [4, 3] }, itemStyle: { color: t.ink }, z: 5 }] : []),
     ],
   }, true);
 }
@@ -322,7 +325,10 @@ function renderFlows({ t, dates, labels }) {
 }
 
 function renderPrice({ t, dates, ly, ly2, labels, p }) {
-  const P = S.D.price[S.zone] || [];
+  const P = priceArr(S.zone), unit = priceUnit(S.zone);
+  $("cur").hidden = S.zone !== "GB" || !(S.D.price_gbp && S.D.price_gbp.GB);
+  for (const b of $("cur").children) b.setAttribute("aria-pressed", String(b.dataset.c === S.cur));
+  $("h-price").textContent = `Daily base, ${unit}${S.zone === "GB" ? " · Elexon MID" : ""}`;
   const cur = take(P, dates), a = take(P, ly), b = take(P, ly2);
   if (!has(cur) && !has(a)) return empty("price");
   const y = +p.start.slice(0, 4);
@@ -330,7 +336,7 @@ function renderPrice({ t, dates, ly, ly2, labels, p }) {
   c.setOption({
     ...base(t), legend: legend(t, { left: 0, right: "auto", data: [String(y), String(y - 1), String(y - 2)] }),
     grid: { left: 40, right: 8, top: 30, bottom: 22 }, xAxis: axisX(t, labels), yAxis: { ...axisY(t, ""), scale: true },
-    tooltip: { ...base(t).tooltip, valueFormatter: (v) => (v == null ? "–" : fmt(v, 1) + " €/MWh") },
+    tooltip: { ...base(t).tooltip, valueFormatter: (v) => (v == null ? "–" : fmt(v, 1) + " " + unit) },
     series: [
       { name: String(y - 2), type: "line", data: b, symbol: "none", lineStyle: { color: t.ink3, width: 1.5, type: [2, 3] }, itemStyle: { color: t.ink3 } },
       { name: String(y - 1), type: "line", data: a, symbol: "none", lineStyle: { color: t.ink2, width: 1.5, type: [6, 4] }, itemStyle: { color: t.ink2 } },
@@ -340,30 +346,33 @@ function renderPrice({ t, dates, ly, ly2, labels, p }) {
   }, true);
 }
 
-function renderWeather({ t, dates, ly, labels }) {
+function renderWeather({ t, dates, ly, ly2, labels, p }) {
   const W = S.D.weather[S.region] || {};
   const g = (k, ds) => take(W[k] || [], ds);
-  const tc = g("temp_pw", dates), tl = g("temp_pw", ly), pc = g("precip_mm", dates), wc = g("wind_ms", dates), wl = g("wind_ms", ly);
-  if (!has(tc) && !has(pc) && !has(wc)) return empty("wx", "No weather data for this period yet.");
-  const c = chart("wx"), H = c.getHeight(), gap = 40, h = (H - 28 - 22 - 2 * gap) / 3;
-  const grids = [0, 1, 2].map((i) => ({ left: 40, right: 8, top: 28 + i * (h + gap), height: h }));
-  const titles = ["Temperature · °C", "Precipitation · mm/day", "Wind at 10 m · m/s"];
-  const blue = S.meta.slots[0], aqua = S.meta.slots[2];
+  if (!has(g("temp_pw", dates)) && !has(g("precip_mm", dates)) && !has(g("wind_ms", dates))) return empty("wx", "No weather data for this period yet.");
+  const c = chart("wx"), H = c.getHeight(), gap = 40, top0 = 50, h = (H - top0 - 22 - 2 * gap) / 3;
+  const grids = [0, 1, 2].map((i) => ({ left: 40, right: 8, top: top0 + i * (h + gap), height: h }));
+  const vars = [["temp_pw", "Temperature · °C", "°C"], ["precip_mm", "Precipitation · mm/day", "mm"], ["wind_ms", "Wind at 10 m · m/s", "m/s"]];
+  const y = +p.start.slice(0, 4), years = [[y, dates], [y - 1, ly], [y - 2, ly2]];
+  // same look as the price chart: this year in blue, last year dashed grey, two years ago dotted light grey
+  const look = [{ color: S.meta.slots[0], type: "solid", width: 2 }, { color: t.ink2, type: [6, 4], width: 1.5 }, { color: t.ink3, type: [2, 3], width: 1.5 }];
+  const series = [];
+  vars.forEach(([k, , u], i) => years.forEach(([yy, ds], j) => {
+    const data = g(k, ds), vf = (v) => (v == null ? "–" : fmt(v, 1) + " " + u);
+    if (k === "precip_mm") series.push({ name: String(yy), type: "bar", xAxisIndex: i, yAxisIndex: i, data, barGap: "10%", barCategoryGap: "28%",
+      itemStyle: { color: look[j].color, borderRadius: [2, 2, 0, 0] }, tooltip: { valueFormatter: vf }, z: 3 - j });
+    else series.push({ name: String(yy), type: "line", xAxisIndex: i, yAxisIndex: i, data, symbol: "none", z: 5 - j,
+      lineStyle: { color: look[j].color, width: look[j].width, type: look[j].type }, itemStyle: { color: look[j].color }, tooltip: { valueFormatter: vf } });
+  }));
   c.setOption({
-    ...base(t),
-    title: titles.map((x, i) => ({ text: x, left: 0, top: grids[i].top - 28, textStyle: { fontSize: 11, fontWeight: 500, color: t.ink, fontFamily: font } })),
+    ...base(t), legend: legend(t, { left: 0, right: "auto", data: [String(y), String(y - 1), String(y - 2)] }),
+    title: vars.map(([, x], i) => ({ text: x, left: 0, top: grids[i].top - 24, textStyle: { fontSize: 11, fontWeight: 500, color: t.ink, fontFamily: font } })),
     grid: grids,
     xAxis: [0, 1, 2].map((i) => ({ ...axisX(t, labels, i === 2), gridIndex: i })),
     yAxis: [0, 1, 2].map((i) => ({ ...axisY(t, ""), gridIndex: i, splitNumber: 2, scale: i !== 1 })),
     axisPointer: { link: [{ xAxisIndex: "all" }] },
     tooltip: { ...base(t).tooltip },
-    series: [
-      { name: "Temperature", type: "line", xAxisIndex: 0, yAxisIndex: 0, data: tc, symbol: "none", lineStyle: { color: S.meta.slots[1], width: 2 }, itemStyle: { color: S.meta.slots[1] }, tooltip: { valueFormatter: (v) => fmt(v, 1) + " °C" } },
-      { name: "Temperature, last year", type: "line", xAxisIndex: 0, yAxisIndex: 0, data: tl, symbol: "none", lineStyle: { color: t.ink3, width: 1.5, type: [6, 4] }, itemStyle: { color: t.ink3 }, tooltip: { valueFormatter: (v) => fmt(v, 1) + " °C" } },
-      { name: "Precipitation", type: "bar", xAxisIndex: 1, yAxisIndex: 1, data: pc, barCategoryGap: "30%", itemStyle: { color: aqua, borderRadius: [3, 3, 0, 0] }, tooltip: { valueFormatter: (v) => fmt(v, 1) + " mm" } },
-      { name: "Wind", type: "line", xAxisIndex: 2, yAxisIndex: 2, data: wc, symbol: "none", lineStyle: { color: blue, width: 2 }, itemStyle: { color: blue }, tooltip: { valueFormatter: (v) => fmt(v, 1) + " m/s" } },
-      { name: "Wind, last year", type: "line", xAxisIndex: 2, yAxisIndex: 2, data: wl, symbol: "none", lineStyle: { color: t.ink3, width: 1.5, type: [6, 4] }, itemStyle: { color: t.ink3 }, tooltip: { valueFormatter: (v) => fmt(v, 1) + " m/s" } },
-    ],
+    series,
   }, true);
 }
 
@@ -377,10 +386,11 @@ function download() {
   sheet("Summary", [["BECC Power Monitor"], ["Region", r.name], ["Period", p.label], ["Exported (UTC)", new Date().toISOString().slice(0, 16).replace("T", " ")],
     ["Data updated (UTC)", S.meta.status.updated_utc || ""], [], ["Metric", "Value", "Unit", "Comparison"], ...kp], [36, 14, 10, 40]);
   // prices
-  const zones = r.zones.filter((z) => S.D.price[z]);
-  sheet("Prices", [["Date", ...zones.map((z) => `${z} (€/MWh)`), `${S.zone} same day ${+p.start.slice(0, 4) - 1}`, `${S.zone} same day ${+p.start.slice(0, 4) - 2}`],
-    ...dates.map((d, i) => [D(d), ...zones.map((z) => take(S.D.price[z], [d])[0]), take(S.D.price[S.zone], [ly[i]])[0], take(S.D.price[S.zone], [ly2[i]])[0]])],
-    [12, ...zones.map(() => 13), 18, 18]);
+  const zones = r.zones.filter((z) => S.D.price[z]), gbp = zones.includes("GB") && S.D.price_gbp && S.D.price_gbp.GB;
+  const P = priceArr(S.zone), u = priceUnit(S.zone), y0 = +p.start.slice(0, 4);
+  sheet("Prices", [["Date", ...zones.map((z) => `${z} (€/MWh)`), ...(gbp ? ["GB (£/MWh)"] : []), `${S.zone} ${y0 - 1} same day (${u})`, `${S.zone} ${y0 - 2} same day (${u})`],
+    ...dates.map((d, i) => [D(d), ...zones.map((z) => take(S.D.price[z], [d])[0]), ...(gbp ? [take(S.D.price_gbp.GB, [d])[0]] : []), take(P, [ly[i]])[0], take(P, [ly2[i]])[0]])],
+    [12, ...zones.map(() => 13), ...(gbp ? [13] : []), 22, 22]);
   // generation
   const g = genFor(dates), techs = Object.keys(g), L = take(S.D.load[S.region] || [], dates);
   sheet("Generation", [["Date", ...techs.map((k) => `${k} (GWh)`), "Total (GWh)", "Demand (GWh)"],
@@ -450,11 +460,11 @@ async function init() {
   $("prev").addEventListener("click", () => { setPeriod(S.periods[S.periods.indexOf(S.period) + 1].id); render(); });
   $("next").addEventListener("click", () => { setPeriod(S.periods[S.periods.indexOf(S.period) - 1].id); render(); });
   $("zone").addEventListener("change", (e) => { S.zone = e.target.value; render(); });
+  $("cur").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { S.cur = b.dataset.c; render(); } });
   $("download").addEventListener("click", download);
   $("back").addEventListener("click", () => { setRegion("europe"); render(); });
   addEventListener("resize", debounce(() => { Object.values(S.charts).forEach((c) => c.resize()); render(); }, 150));
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
-  footer();
   render();
 }
 function lastDataDay() {
@@ -462,11 +472,12 @@ function lastDataDay() {
   for (const s of Object.values(g)) for (let i = s.length - 1; i > last; i--) if (s[i] != null) { last = i; break; }
   return S.D.dates[last] || S.meta.last_date;
 }
+const REGION_SOURCES = { europe: ["ec", "ree", "elexon", "entsoe", "ecb", "om"], iberia: ["ec", "ree", "om"], fr: ["ec", "om"], de: ["ec", "om"],
+  gb: ["elexon", "ecb", "ec", "om"], nordics: ["ec", "entsoe", "om"] };
 function footer() {
-  const m = S.meta;
-  const src = m.sources.map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${s.name}</a> (${s.licence})`).join(" · ");
-  const failed = m.status.failed.length ? ` <span class="warn">Last update had ${m.status.failed.length} failed source step(s): ${m.status.failed.join(", ")}.</span>` : "";
-  $("foot").innerHTML = `Sources: ${src}.<br>${Object.values(m.notes).join(" ")} Generation and demand are GWh per day; days are CET/CEST.${failed}`;
+  const ids = REGION_SOURCES[S.region] || [];
+  const src = S.meta.sources.filter((x) => ids.includes(x.id)).map((x) => `<a href="${x.url}" target="_blank" rel="noopener">${x.name}</a>`).join(" · ");
+  $("foot").innerHTML = `Sources: ${src}`;
 }
 function debounce(fn, ms) { let h; return (...a) => { clearTimeout(h); h = setTimeout(() => fn(...a), ms); }; }
 
