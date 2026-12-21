@@ -100,7 +100,8 @@ def test_web_build(december_store, tmp_path):
     assert info["days"] == len(daily["dates"]) and meta["last_date"] == daily["dates"][-1]
     i = daily["dates"].index("2026-12-10")
     assert daily["price"]["ES"][i] is not None
-    assert set(meta["regions"]) == {"europe", "iberia", "fr", "de", "gb", "nordics"}
+    assert {"europe", "iberia", "fr", "de", "gb", "nordics", "se", "ch"} <= set(meta["regions"])
+    assert meta["countries"]["SE"]["zones"] == ["SE1", "SE2", "SE3", "SE4"] and meta["countries"]["FR"]["view"] == "fr"
     # every array lines up with the date axis
     for z, arr in daily["price"].items():
         assert len(arr) == len(daily["dates"]), z

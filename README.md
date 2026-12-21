@@ -81,3 +81,11 @@ tests/                     parser and metric tests, Dec-2026 snapshot in tests/f
   base and peak are averages of hourly means, extremes use the 15-minute values.
 
 Data credits: Energy-Charts.info (CC BY 4.0), Red Eléctrica de España, Elexon, Open-Meteo (CC BY 4.0), ECB.
+
+## Where the data lives
+
+The store (Parquet files) is on the branch **`data`**, not on `main`. Each run of the daily job
+replaces that branch with a single new commit, so the repository does not grow by a copy of the
+month's files every day. `scripts/data_branch.sh pull|push` moves it in and out of the workflows.
+To work locally: `git clone -b data --depth 1 https://github.com/RCBuenaventura/becc-power-monitor.git _data`
+and run the scripts with `POWERMON_DATA=_data`.

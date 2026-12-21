@@ -6,3 +6,4 @@ site/
 packs/
 .pytest_cache/
 ~$*.docx
+_data/

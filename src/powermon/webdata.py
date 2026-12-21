@@ -21,7 +21,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import store
-from .config import DATA_DIR, ROOT, SITE_DIR, load_config, markets, tz
+from .config import DATA_DIR, ROOT, SITE_DIR, countries, load_config, tz
 from .metrics import TECH_GROUPS, group_generation
 
 WEB_SRC = ROOT / "web"
@@ -32,23 +32,34 @@ CBPF_ISO = {
     "Finland": "FI", "France": "FR", "Germany": "DE", "Italy": "IT", "Lithuania": "LT",
     "Luxembourg": "LU", "Netherlands": "NL", "Norway": "NO", "Poland": "PL", "Portugal": "PT",
     "Russia": "RU", "Spain": "ES", "Sweden": "SE", "Switzerland": "CH", "United Kingdom": "GB",
+    "Latvia": "LV", "Slovakia": "SK", "Hungary": "HU", "Slovenia": "SI", "Croatia": "HR", "Belarus": "BY",
+    "Ukraine": "UA", "Ireland": "IE",
 }
 # Elexon interconnector names -> partner ISO (several cables per border are summed).
 ELEXON_ISO = {"France": "FR", "Ireland": "IE", "Netherlands": "NL", "Belgium": "BE", "Norway": "NO", "Denmark": "DK"}
 
-REGIONS = {
-    "europe": {"name": "Europe", "countries": ["ES", "PT", "FR", "DE", "GB", "NO", "SE", "DK", "FI"],
-               "zones": ["DE-LU", "FR", "ES", "PT", "GB", "NO2", "SE3", "DK1", "FI"]},
-    "iberia": {"name": "Iberia", "countries": ["ES", "PT"], "zones": ["ES", "PT"]},
-    "fr": {"name": "France", "countries": ["FR"], "zones": ["FR"]},
-    "de": {"name": "Germany", "countries": ["DE"], "zones": ["DE-LU"]},
-    "gb": {"name": "Great Britain", "countries": ["GB"], "zones": ["GB"]},
-    "nordics": {"name": "Nordics", "countries": ["NO", "SE", "DK", "FI"],
-                "zones": ["SE3", "NO2", "DK1", "FI", "NO1", "NO3", "NO4", "NO5", "SE1", "SE2", "SE4", "DK2"]},
-}
-# Price zone shown on the map for each country.
-COUNTRY_ZONE = {"ES": "ES", "PT": "PT", "FR": "FR", "DE": "DE-LU", "GB": "GB", "NO": "NO2", "SE": "SE3", "DK": "DK1", "FI": "FI"}
-EC_COUNTRY = {"ES": "es", "PT": "pt", "FR": "fr", "DE": "de", "NO": "no", "SE": "se", "DK": "dk", "FI": "fi"}
+# Report desks; every country in config "countries" is also a view of its own.
+DESKS = {"iberia": ("Iberia", ["ES", "PT"]), "fr": ("France", ["FR"]), "de": ("Germany", ["DE"]),
+         "gb": ("Great Britain", ["GB"]), "nordics": ("Nordics", ["NO", "SE", "DK", "FI"])}
+
+
+def views() -> dict:
+    """europe, the desks, then one view per remaining country (key = lower-case ISO code)."""
+    cs = countries()
+    out = {"europe": {"name": "Europe", "kind": "all", "countries": list(cs)}}
+    for k, (name, members) in DESKS.items():
+        out[k] = {"name": name, "kind": "desk", "countries": [c for c in members if c in cs]}
+    for cc, c in cs.items():
+        if not any(v["countries"] == [cc] for v in out.values()):
+            out[cc.lower()] = {"name": c["name"], "kind": "country", "countries": [cc]}
+    for v in out.values():
+        v["zones"] = [z for c in v["countries"] for z in cs[c]["zones"]]
+    return out
+
+
+def country_view(cc: str, vs: dict) -> str:
+    return next(k for k, v in vs.items() if v["countries"] == [cc])
+
 
 TECH_COLORS = {"Coal": "#ec4647", "Nuclear": "#6a4ce2", "Other renewables": "#ee7fac", "Solar": "#f2a600",
                "Hydro": "#00b894", "Gas": "#f47230", "Wind": "#257de0", "Other": "#9c9c9c"}
@@ -88,7 +99,7 @@ def _country_generation(c: str) -> pd.DataFrame:
         es = store.read("redata_generation", "es")
         if not es.empty:
             ree = _daily_mean(group_generation(es.drop(columns=[x for x in es.columns if x == "Total generation"])))
-    raw = store.read("generation", EC_COUNTRY[c])
+    raw = store.read("generation", countries()[c].get("ec", c.lower()))
     out = _daily_mean(group_generation(raw)) if not raw.empty else pd.DataFrame()
     if c == "DK":  # Energy-Charts has gaps for Denmark; ENTSO-E (when the API key is set) fills them
         alt = store.read("generation_entsoe", "dk")
@@ -104,7 +115,7 @@ def _country_load(c: str) -> pd.Series:
     if c == "GB":
         d = store.read("load", "gb")
         return _daily_mean(d["INDO"]) if not d.empty else pd.Series(dtype=float)
-    d = store.read("load", EC_COUNTRY[c])
+    d = store.read("load", countries()[c].get("ec", c.lower()))
     out = _daily_mean(d["Load"]) if not d.empty and "Load" in d else pd.Series(dtype=float)
     if c == "ES":  # REE demand first, Energy-Charts load for missing days
         r = store.read("redata_demand", "es")
@@ -146,28 +157,39 @@ def _round(values, nd: int):
 
 
 # ---------- build ----------
+def _complete(frames: list[pd.Series]) -> pd.Series:
+    """A day counts when every country that reported within 3 days of it also reported that day:
+    hides the ragged tail (sources lag by different days) without letting one source that is
+    down for weeks blank a whole region."""
+    got = pd.concat(frames, axis=1)
+    expected = got.astype(float).rolling(7, center=True, min_periods=1).max().astype(bool)
+    return (got | ~expected).all(axis=1) & got.any(axis=1)
+
+
 def build(out_dir: Path | None = None) -> dict:
     out_dir = Path(out_dir or SITE_DIR)
     data_dir = out_dir / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
     cfg = load_config()
+    cs = countries()
+    vs = views()
     start = pd.Timestamp(cfg.get("history_start", "2024-01-01"))
 
     prices = {}
-    for z in sorted({z for r in REGIONS.values() for z in r["zones"]}):
+    for z in sorted({z for c in cs.values() for z in c["zones"]}):
         d = store.read("price_da", z)
         if not d.empty:
             prices[z] = _daily_mean(d["price"])
     gb_raw = store.read("price_da", "GB")
     gbp = _daily_mean(gb_raw["price_gbp"]) if not gb_raw.empty and "price_gbp" in gb_raw else None
-    gen = {c: _country_generation(c) for c in REGIONS["europe"]["countries"]}
-    load = {c: _country_load(c) for c in REGIONS["europe"]["countries"]}
+    gen = {c: _country_generation(c) for c in cs}
+    load = {c: _country_load(c) for c in cs}
     flows = _flows()
     weather = {}
-    for key in markets():
-        d = store.read("weather", key)
+    for c in cs:
+        d = store.read("weather_country", c)
         if not d.empty:
-            weather[key] = _daily_mean(d)
+            weather[c] = _daily_mean(d)
 
     series = [s for s in [*prices.values(), *gen.values(), *load.values(), *flows.values()] if s is not None and len(s)]
     last = max(s.dropna(how="all").index.max() for s in series) if series else start
@@ -176,52 +198,59 @@ def build(out_dir: Path | None = None) -> dict:
     def col(s):
         return s.reindex(dates) if s is not None and len(s) else pd.Series(index=dates, dtype=float)
 
+    # country price: mean of its zones (no zonal demand data to weight them)
+    cprice = {}
+    for c, info in cs.items():
+        zs = [col(prices[z]) for z in info["zones"] if z in prices]
+        if zs:
+            cprice[c] = pd.concat(zs, axis=1).mean(axis=1)
+
     techs = list(TECH_GROUPS)
-    region_gen, region_load, region_weather = {}, {}, {}
-    weather_key = {"iberia": "iberia", "fr": "fr", "de": "de", "gb": "gb", "nordics": "nordics"}
-    pop = {k: sum(c[2] for c in m.get("weather", [])) for k, m in markets().items()}
-    for rk, r in REGIONS.items():
-        frames = [gen[c].reindex(dates) for c in r["countries"] if gen.get(c) is not None and not gen[c].empty]
+    pop = {c: sum(w[2] for w in info.get("weather", [])) for c, info in cs.items()}
+    v_gen, v_load, v_weather, v_price = {}, {}, {}, {}
+    for vk, v in vs.items():
+        members = v["countries"]
+        frames = [gen[c].reindex(dates) for c in members if gen.get(c) is not None and not gen[c].empty]
         if frames:
             g = pd.concat(frames).groupby(level=0).sum(min_count=1).reindex(dates)
-            # A day counts when every country that reported within 3 days of it also reported that day:
-            # this hides the ragged tail (sources lag by different days) without letting one source
-            # that is down for weeks blank the whole region.
-            got = pd.concat([f.notna().any(axis=1) for f in frames], axis=1)
-            expected = got.astype(float).rolling(7, center=True, min_periods=1).max().astype(bool)
-            complete = (got | ~expected).all(axis=1) & got.any(axis=1)
-            g = _gwh(g.where(complete, axis=0))
-        else:
-            g = pd.DataFrame(index=dates)
-        region_gen[rk] = {t: _round(g[t].values, 2) for t in techs if t in g and g[t].notna().any()}
-        loads = [col(load[c]) for c in r["countries"] if load.get(c) is not None and len(load[c])]
+            g = _gwh(g.where(_complete([f.notna().any(axis=1) for f in frames]), axis=0))
+            v_gen[vk] = {t: _round(g[t].values, 1) for t in techs if t in g and g[t].notna().any()}
+        loads = [col(load[c]) for c in members if load.get(c) is not None and len(load[c])]
         if loads:
             lf = pd.concat(loads, axis=1)
-            exp = lf.notna().astype(float).rolling(7, center=True, min_periods=1).max().astype(bool)
-            ok = (lf.notna() | ~exp).all(axis=1) & lf.notna().any(axis=1)
-            region_load[rk] = _round(_gwh(lf.sum(axis=1, min_count=1).where(ok)).values, 2)
-        else:
-            region_load[rk] = []
-        keys = [weather_key[rk]] if rk in weather_key else list(weather_key.values())
-        keys = [k for k in keys if k in weather]
+            v_load[vk] = _round(_gwh(lf.sum(axis=1, min_count=1).where(_complete([lf[x].notna() for x in lf]))).values, 1)
         w = {}
         for var in ("temp_pw", "precip_mm", "wind_ms"):
-            parts = [(col(weather[k][var]) if var in weather[k] else None, pop[k]) for k in keys]
-            parts = [(s, p) for s, p in parts if s is not None]
+            parts = [(col(weather[c][var]), pop[c]) for c in members if c in weather and var in weather[c]]
             if parts:
                 num = sum(s.fillna(0) * p for s, p in parts)
                 den = sum(s.notna() * p for s, p in parts)
-                w[var] = _round((num / den.where(den > 0)).values, 2)
-        region_weather[rk] = w
+                w[var] = _round((num / den.where(den > 0)).values, 1)
+        v_weather[vk] = w
+        # price shown for the view: demand-weighted over its countries; a single country with
+        # several zones shows the mean of its zones; a single-zone country uses the zone itself
+        if len(members) > 1:
+            num = pd.Series(0.0, index=dates); den = pd.Series(0.0, index=dates)
+            for c in members:
+                if c not in cprice or load.get(c) is None or not len(load[c]):
+                    continue
+                pz, lz = cprice[c], col(load[c])
+                ok = pz.notna() & lz.notna()
+                num += (pz * lz).where(ok, 0.0); den += lz.where(ok, 0.0)
+            v_price[vk] = _round((num / den.where(den > 0)).values, 2)
+        elif len(cs[members[0]]["zones"]) > 1 and members[0] in cprice:
+            v_price[vk] = _round(cprice[members[0]].values, 2)
 
     pairs = sorted(flows)
     daily = {
         "dates": [f"{d:%Y-%m-%d}" for d in dates],
         "price": {z: _round(col(s).values, 2) for z, s in prices.items()},
         "price_gbp": {"GB": _round(col(gbp).values, 2)} if gbp is not None else {},
-        "gen": region_gen,
-        "load": region_load,
-        "weather": region_weather,
+        "cprice": {c: _round(s.values, 2) for c, s in cprice.items()},
+        "price_region": v_price,
+        "gen": v_gen,
+        "load": v_load,
+        "weather": v_weather,
         "flows": {f"{a}-{b}": _round(col(flows[(a, b)]).values, 0) for a, b in pairs},
     }
 
@@ -232,16 +261,11 @@ def build(out_dir: Path | None = None) -> dict:
         "first_date": daily["dates"][0],
         "last_date": daily["dates"][-1],
         "timezone": tz(),
-        "regions": REGIONS,
-        "country_zone": COUNTRY_ZONE,
+        "regions": vs,
+        "countries": {c: {"name": i["name"], "zones": i["zones"], "view": country_view(c, vs)} for c, i in cs.items()},
         "tech_colors": TECH_COLORS,
         "slots": SLOTS,
         "sources": SOURCES,
-        "notes": {
-            "GB": "GB price is the Elexon Market Index (APX MID) converted to EUR, not the N2EX day-ahead auction.",
-            "flows": "Physical flows (Energy-Charts, Elexon). Spain-Morocco is the REE scheduled exchange.",
-            "weather": "Population-weighted over the market's main cities: describes demand centres, not wind or solar sites.",
-        },
         "status": {"updated_utc": status.get("updated_utc"),
                    "failed": sorted(k for k, v in status.get("steps", {}).items() if v.get("ok") is False)},
     }

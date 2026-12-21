@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 import pandas as pd
 
 from . import store
-from .config import DATA_DIR, all_bzn, load_config, markets
+from .config import DATA_DIR, all_bzn, countries, load_config, markets
 from .sources import elexon, energy_charts, entsoe_optional, fx, redata, weather
 
 log = logging.getLogger(__name__)
@@ -40,8 +40,8 @@ def update(start: str, end: str, only: set[str] | None = None) -> dict:
             _step(status, f"price_da/{bzn}", lambda b=bzn: store.write(energy_charts.price(b, start, end), "price_da", b))
 
     if want("generation"):
-        countries = sorted({c for m in markets().values() for c in m.get("ec_country", [])})
-        for c in countries:
+        ec = {c for m in markets().values() for c in m.get("ec_country", [])} | {c["ec"] for c in countries().values() if c.get("ec")}
+        for c in sorted(ec):
             def gen(c=c):
                 df = energy_charts.public_power(c, start, end)
                 n = store.write(df.drop(columns=[x for x in ("Load", "Residual load") if x in df]), "generation", c)
@@ -84,6 +84,10 @@ def update(start: str, end: str, only: set[str] | None = None) -> dict:
             if m.get("weather"):
                 _step(status, f"weather/{key}", lambda m=m, key=key: store.write(
                     weather.daily_temperature(m["weather"], start, end), "weather", key))
+        for cc, c in countries().items():  # per country, for the website
+            if c.get("weather"):
+                _step(status, f"weather_country/{cc}", lambda c=c, cc=cc: store.write(
+                    weather.daily_temperature(c["weather"], start, end), "weather_country", cc))
 
     if want("entsoe"):
         c = entsoe_optional.client()

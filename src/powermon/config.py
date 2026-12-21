@@ -30,11 +30,18 @@ def markets() -> dict:
     return load_config()["markets"]
 
 
+def countries() -> dict:
+    """Countries shown on the website (EPEX SPOT zones plus Iberia), keyed by ISO code."""
+    return load_config().get("countries", {})
+
+
 def all_bzn() -> list[str]:
     """Every bidding zone priced through Energy-Charts (GB is handled by Elexon)."""
     zones: list[str] = []
     for m in markets().values():
         zones += m.get("bzn", [])
+    for c in countries().values():
+        zones += [z for z in c.get("zones", []) if z != "GB"]
     return sorted(set(zones))
 
 
