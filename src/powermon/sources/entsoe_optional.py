@@ -4,7 +4,8 @@ Everything in the reports works without it. With a token set as the ENTSOE_API_K
 the daily job also stores:
     - day-ahead NTC per border (to compute interconnector utilisation),
     - hydro reservoir filling (weekly, Nordics/ES/PT/FR),
-    - scheduled commercial exchanges for borders outside Spain.
+    - scheduled commercial exchanges for borders outside Spain,
+    - generation by technology for Denmark (DK1 + DK2), which Energy-Charts does not publish reliably.
 How to get a token: register at transparency.entsoe.eu, then email transparency@entsoe.eu
 with subject "Restful API access" and your account email.
 """
@@ -54,3 +55,28 @@ def reservoirs(c, start: pd.Timestamp, end: pd.Timestamp) -> dict[str, pd.DataFr
         except Exception as exc:  # noqa: BLE001
             log.info("Reservoirs %s unavailable: %s", z, exc)
     return out
+
+
+def _group(name: str) -> str:
+    """ENTSO-E production type -> report group (see metrics.TECH_GROUPS)."""
+    n = name.lower()
+    for key, group in (("nuclear", "Nuclear"), ("coal", "Coal"), ("lignite", "Coal"), ("peat", "Coal"), ("solar", "Solar"),
+                       ("wind", "Wind"), ("hydro", "Hydro"), ("gas", "Gas"), ("biomass", "Other renewables"),
+                       ("geothermal", "Other renewables"), ("other renewable", "Other renewables"), ("marine", "Other renewables")):
+        if key in n:
+            return group
+    return "Other"
+
+
+def generation(c, areas: list[str], start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
+    """Actual generation per group (MW), summed over bidding zones, UTC index."""
+    frames = []
+    for a in areas:
+        df = c.query_generation(a, start=start, end=end, psr_type=None)
+        if isinstance(df.columns, pd.MultiIndex):  # (type, Actual Aggregated | Actual Consumption)
+            df = df.xs("Actual Aggregated", axis=1, level=1, drop_level=True) if "Actual Aggregated" in df.columns.get_level_values(1) else df.droplevel(1, axis=1)
+        df = df.T.groupby(df.columns.map(_group)).sum(min_count=1).T
+        frames.append(df.tz_convert("UTC").resample("1h").mean())  # zones can report at different resolutions
+    if not frames:
+        return pd.DataFrame()
+    return pd.concat(frames).groupby(level=0).sum(min_count=1)

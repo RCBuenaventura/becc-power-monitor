@@ -19,7 +19,7 @@ function tok() {
   const g = (n) => cs.getPropertyValue(n).trim();
   const dark = matchMedia("(prefers-color-scheme: dark)").matches && document.documentElement.dataset.theme !== "light";
   return { ink: g("--ink"), ink2: g("--ink2"), ink3: g("--ink3"), line: g("--line"), line2: g("--line2"), card: g("--card"), dark,
-    ramp: dark ? ["#1c3655", "#2f6db5", "#8cc0f4"] : ["#dcebfb", "#4f95e3", "#123f78"],
+    red: dark ? "#d4223a" : "#c00f23", redSoft: dark ? "#6b2a33" : "#ec9aa4",
     land: dark ? "#24282c" : "#eceef0", landEdge: dark ? "#33393f" : "#ffffff" };
 }
 const font = "Inter, system-ui, sans-serif";
@@ -210,57 +210,89 @@ function renderDaily({ t, labels, gen, dates }) {
 let GEO = null, ANCHORS = null, DL = null;
 // claude.ai preview only: GitHub Pages has no window.claude and downloads directly
 if (window.claude && window.claude.use) window.claude.use("downloads").then((d) => { DL = d; }).catch(() => {});
+const COUNTRY_REGION = { ES: "iberia", PT: "iberia", FR: "fr", DE: "de", GB: "gb", NO: "nordics", SE: "nordics", DK: "nordics", FI: "nordics" };
+const EU_FRAME = [[2600, 5330], [5900, 1330]];
+let BBOX = null;  // country code -> [xmin, ymin, xmax, ymax] in LAEA km
+function countryBoxes() {
+  if (BBOX) return BBOX; BBOX = {};
+  for (const f of GEO.features) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const walk = (c) => { if (typeof c[0] === "number") { x0 = Math.min(x0, c[0]); x1 = Math.max(x1, c[0]); y0 = Math.min(y0, c[1]); y1 = Math.max(y1, c[1]); } else c.forEach(walk); };
+    walk(f.geometry.coordinates); BBOX[f.properties.name] = [x0, y0, x1, y1];
+  }
+  return BBOX;
+}
+/** Frame for the selected market: its countries plus the far ends of its interconnections, padded,
+    then widened to the chart's aspect ratio so the market sits centred. */
+function frameFor(lines, w, h) {
+  if (S.region === "europe") return EU_FRAME;
+  const B = countryBoxes(); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const grow = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
+  for (const c of region().countries) if (B[c]) { grow(B[c][0], B[c][1]); grow(B[c][2], B[c][3]); }
+  for (const l of lines) for (const c of [l.a, l.b]) if (ANCHORS[c]) grow(...ANCHORS[c]);
+  const pad = 0.1 * Math.max(x1 - x0, y1 - y0); x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
+  const want = w / h, have = (x1 - x0) / (y1 - y0);
+  if (have < want) { const d = ((y1 - y0) * want - (x1 - x0)) / 2; x0 -= d; x1 += d; }
+  else { const d = ((x1 - x0) / want - (y1 - y0)) / 2; y0 -= d; y1 += d; }
+  return [[x0, y1], [x1, y0]];
+}
 function renderMap({ t, dates, p }) {
-  const R = new Set(region().countries), tracked = S.meta.regions.europe.countries;
-  const means = {};
-  for (const [k, arr] of Object.entries(S.D.flows)) { const v = mean(take(arr, dates)); if (v != null) means[k] = v; }
+  const isEu = S.region === "europe", R = new Set(region().countries), tracked = S.meta.regions.europe.countries;
   const prices = {}; for (const c of tracked) { const z = S.meta.country_zone[c]; prices[c] = mean(take(S.D.price[z] || [], dates)); }
-  const pv = Object.values(prices).filter((v) => v != null);
-  $("h-map").textContent = `Mean flow ${p.label.replace(" · in progress", "")} · arrow = direction · fill = mean day-ahead price`;
-  if (!pv.length && !Object.keys(means).length) return empty("map");
+  const plain = p.label.replace(" · in progress", "");
+  $("t-map").textContent = isEu ? "Day-ahead price by market" : `Interconnections · ${region().name}`;
+  $("h-map").textContent = isEu ? `Mean day-ahead price ${plain}, €/MWh · click a market to open it`
+    : `Mean flow ${plain} · arrow = direction · label = mean price, €/MWh`;
+  $("back").hidden = isEu;
+  if (!Object.values(prices).some((v) => v != null) && !Object.keys(S.D.flows).length) return empty("map");
   const c = chart("map");
-  const touches = (a, b) => S.region === "europe" || R.has(a) || R.has(b);
-  const lines = Object.entries(means).filter(([k]) => { const [a, b] = k.split("-"); return ANCHORS[a] && ANCHORS[b]; })
-    .map(([k, v]) => { const [a, b] = k.split("-"); const from = v >= 0 ? a : b, to = v >= 0 ? b : a; return { k, a, b, from, to, v: Math.abs(v), on: touches(a, b) }; });
+  // flows: only in a market view, only borders that touch the market
+  const lines = [];
+  if (!isEu) for (const [k, arr] of Object.entries(S.D.flows)) {
+    const [a, b] = k.split("-"); if (!(R.has(a) || R.has(b)) || !ANCHORS[a] || !ANCHORS[b]) continue;
+    const v = mean(take(arr, dates)); if (v == null) continue;
+    lines.push({ k, a, b, from: v >= 0 ? a : b, to: v >= 0 ? b : a, v: Math.abs(v) });
+  }
   const vmax = Math.max(1, ...lines.map((l) => l.v));
-  const onLines = lines.filter((l) => l.on).sort((x, y) => y.v - x.v);
-  const labelSet = new Set(onLines.slice(0, S.region === "europe" ? 12 : 10).filter((l) => l.v >= 50).map((l) => l.k));
-  const lineData = lines.map((l) => ({
-    name: `${cname(l.from)} → ${cname(l.to)}`, value: l.v, coords: [ANCHORS[l.from], ANCHORS[l.to]],
-    lineStyle: { width: 1 + 6 * Math.sqrt(l.v / vmax), color: l.on ? t.ink : t.ink3, opacity: l.on ? 0.85 : 0.35 },
-    label: { show: false } }));
-  // flow labels sit flat at the bend of each curved line (ECharts would rotate them along the line)
-  const mid = (l) => { const [x1, y1] = ANCHORS[l.from], [x2, y2] = ANCHORS[l.to], k = -0.06;
-    return [(x1 + x2) / 2 - (y2 - y1) * k, (y1 + y2) / 2 + (x2 - x1) * k]; };
-  const flowLabels = lines.filter((l) => labelSet.has(l.k)).map((l) => ({ name: `${cname(l.from)} → ${cname(l.to)}`, value: [...mid(l), l.v] }));
-  const mapData = tracked.map((cc) => ({ name: cc, value: prices[cc],
-    itemStyle: S.region !== "europe" && R.has(cc) ? { borderColor: t.ink, borderWidth: 1.6 } : undefined }));
-  const lo = pv.length ? Math.floor(Math.min(...pv) / 10) * 10 : 0, hi = pv.length ? Math.ceil(Math.max(...pv) / 10) * 10 : 100;
+  const mid = (l) => { const [x1, y1] = ANCHORS[l.from], [x2, y2] = ANCHORS[l.to], k = -0.06; return [(x1 + x2) / 2 - (y2 - y1) * k, (y1 + y2) / 2 + (x2 - x1) * k]; };
+  const lineData = lines.map((l) => ({ name: `${cname(l.from)} → ${cname(l.to)}`, value: l.v, coords: [ANCHORS[l.from], ANCHORS[l.to]],
+    lineStyle: { width: 1.2 + 6 * Math.sqrt(l.v / vmax), color: t.ink, opacity: 0.85 } }));
+  const labelled = new Set([...lines].sort((x, y) => y.v - x.v).filter((l) => l.v >= Math.max(100, 0.12 * vmax)).slice(0, 10).map((l) => l.k));
+  const flowLabels = lines.filter((l) => labelled.has(l.k)).map((l) => ({ name: `${cname(l.from)} → ${cname(l.to)}`, value: [...mid(l), l.v] }));
+  // countries: selected market in crest red, the other tracked markets lighter, the rest neutral
+  const regions = tracked.map((cc) => {
+    const on = !isEu && R.has(cc), fill = on ? t.red : t.redSoft;
+    return { name: cc, itemStyle: { areaColor: fill, borderColor: t.landEdge, borderWidth: 0.8 },
+      emphasis: { itemStyle: { areaColor: t.red }, label: { show: false } } };
+  });
+  const pills = tracked.filter((cc) => ANCHORS[cc] && prices[cc] != null).map((cc) => ({ name: cc, value: ANCHORS[cc] }));
+  const W = c.getWidth(), H = c.getHeight();
   c.setOption({
     ...base(t),
     tooltip: { trigger: "item", backgroundColor: t.card, borderColor: t.line, textStyle: { color: t.ink, fontSize: 12 },
       formatter: (q) => {
         if (q.seriesType === "lines") return `<b>${q.name}</b><br>mean ${fmt(q.value, 0)} MW`;
-        if (q.seriesType === "map") { const z = S.meta.country_zone[q.name]; return `<b>${cname(q.name)}</b> · ${z}<br>${q.value == null || isNaN(q.value) ? "no price" : fmt(q.value, 1) + " €/MWh"}`; }
-        if (q.seriesType === "scatter") return `<b>${cname(q.name)}</b>`;
-        return q.name; } },
-    visualMap: { type: "continuous", min: lo, max: hi, seriesIndex: 0, orient: "horizontal", left: 4, bottom: 4, itemWidth: 10, itemHeight: 120,
-      text: [`${hi} €/MWh`, `${lo}`], textGap: 6, textStyle: { color: t.ink2, fontSize: 10 }, calculable: false, inRange: { color: t.ramp } },
-    geo: { map: "europe", roam: false, aspectScale: 1, boundingCoords: [[2600, 5330], [5900, 1330]], top: 6, bottom: 6, left: 6, right: 6,
-      itemStyle: { areaColor: t.land, borderColor: t.landEdge, borderWidth: 0.8 }, emphasis: { disabled: true }, select: { disabled: true }, silent: true },
+        const cc = q.name, z = S.meta.country_zone[cc];
+        if (!z) return cname(cc);
+        return `<b>${cname(cc)}</b> · ${z}<br>${prices[cc] == null ? "no price" : fmt(prices[cc], 1) + " €/MWh"}${COUNTRY_REGION[cc] !== S.region ? "<br><span style='color:" + t.ink2 + "'>click to open</span>" : ""}`;
+      } },
+    geo: { map: "europe", roam: false, aspectScale: 1, boundingCoords: frameFor(lines, W, H), top: 4, bottom: 4, left: 4, right: 4,
+      itemStyle: { areaColor: t.land, borderColor: t.landEdge, borderWidth: 0.8 }, emphasis: { disabled: false, itemStyle: { areaColor: t.land }, label: { show: false } },
+      select: { disabled: true }, regions, tooltip: { show: true } },
     series: [
-      { type: "map", geoIndex: 0, data: mapData },
-      { type: "lines", coordinateSystem: "geo", zlevel: 2, symbol: ["none", "arrow"], symbolSize: 9, data: lineData,
-        lineStyle: { curveness: 0.12, cap: "round" }, label: { position: "middle" }, emphasis: { focus: "self", lineStyle: { opacity: 1 } } },
-      { type: "scatter", coordinateSystem: "geo", zlevel: 3, symbolSize: 6, itemStyle: { color: t.ink, borderColor: t.card, borderWidth: 1.5 },
-        label: { show: true, position: "bottom", distance: 4, color: t.ink, fontSize: 10, fontWeight: 500,
-          formatter: (q) => `${q.name}${prices[q.name] == null ? "" : " " + fmt(prices[q.name], 0)}` },
-        data: tracked.filter((cc) => ANCHORS[cc]).map((cc) => ({ name: cc, value: ANCHORS[cc] })) },
+      { type: "lines", coordinateSystem: "geo", zlevel: 2, symbol: ["none", "arrow"], symbolSize: 10, data: lineData,
+        lineStyle: { curveness: 0.12, cap: "round" }, emphasis: { focus: "self", lineStyle: { opacity: 1 } } },
+      { type: "scatter", coordinateSystem: "geo", zlevel: 3, symbolSize: 1, itemStyle: { color: "transparent" }, data: pills,
+        label: { show: true, position: "inside", color: t.ink, formatter: (q) => `{c|${q.name}} {v|${fmt(prices[q.name], 0)}}`,
+          backgroundColor: t.card, borderColor: t.line, borderWidth: 0.5, borderRadius: 4, padding: [3, 6],
+          rich: { c: { fontSize: 10, color: t.ink2, fontWeight: 500 }, v: { fontSize: isEu ? 13 : 11, fontWeight: 600, color: t.ink } } } },
       { type: "scatter", coordinateSystem: "geo", zlevel: 4, symbolSize: 1, itemStyle: { color: "transparent" }, silent: true, tooltip: { show: false },
-        label: { show: true, position: "inside", formatter: (q) => `${fmt(q.value[2] / 1000, 1)} GW`, color: t.ink, fontSize: 10, fontWeight: 600,
-          backgroundColor: t.card, padding: [2, 4], borderRadius: 3, borderColor: t.line, borderWidth: 0.5 }, data: flowLabels },
+        label: { show: true, position: "inside", formatter: (q) => `${fmt(q.value[2] / 1000, 1)} GW`, color: t.card, fontSize: 10, fontWeight: 600,
+          backgroundColor: t.ink, padding: [2, 5], borderRadius: 3 }, data: flowLabels },
     ],
   }, true);
+  c.off("click");
+  c.on("click", (q) => { const rk = COUNTRY_REGION[q.name]; if (rk && rk !== S.region) { setRegion(rk); render(); } });
 }
 
 function renderFlows({ t, dates, labels }) {
@@ -405,7 +437,8 @@ async function init() {
   // the last day with generation data closes the "complete" test (prices run one day ahead)
   const lastFull = lastDataDay();
   S.periods = buildPeriods(meta.first_date, lastFull);
-  $("updated").textContent = `Data to ${dayLabel(lastFull)} ${lastFull.slice(0, 4)} · updated ${meta.status.updated_utc ? meta.status.updated_utc.slice(0, 16).replace("T", " ") + " UTC" : "–"}`;
+  $("updated").textContent = `Data to ${dayLabel(lastFull)} ${lastFull.slice(0, 4)}`;
+  $("updated").title = meta.status.updated_utc ? `Updated ${meta.status.updated_utc.slice(0, 16).replace("T", " ")} UTC` : "";
   $("region").innerHTML = Object.entries(meta.regions).map(([k, r]) => `<button role="tab" data-k="${k}">${r.name}</button>`).join("");
   $("period").innerHTML = S.periods.map((p) => `<option value="${p.id}">${p.label}</option>`).join("");
   const h = readHash();
@@ -418,6 +451,7 @@ async function init() {
   $("next").addEventListener("click", () => { setPeriod(S.periods[S.periods.indexOf(S.period) - 1].id); render(); });
   $("zone").addEventListener("change", (e) => { S.zone = e.target.value; render(); });
   $("download").addEventListener("click", download);
+  $("back").addEventListener("click", () => { setRegion("europe"); render(); });
   addEventListener("resize", debounce(() => { Object.values(S.charts).forEach((c) => c.resize()); render(); }, 150));
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
   footer();

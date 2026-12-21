@@ -87,24 +87,35 @@ def _country_generation(c: str) -> pd.DataFrame:
     """Grouped generation, daily mean MW."""
     if c == "GB":
         return _daily_mean(group_generation(store.read("generation", "gb")))
-    if c == "ES":
+    ree = pd.DataFrame()
+    if c == "ES":  # REE first, Energy-Charts for any day REE is missing
         es = store.read("redata_generation", "es")
         if not es.empty:
-            return _daily_mean(group_generation(es.drop(columns=[x for x in es.columns if x == "Total generation"])))
+            ree = _daily_mean(group_generation(es.drop(columns=[x for x in es.columns if x == "Total generation"])))
     raw = store.read("generation", EC_COUNTRY[c])
-    return _daily_mean(group_generation(raw)) if not raw.empty else pd.DataFrame()
+    out = _daily_mean(group_generation(raw)) if not raw.empty else pd.DataFrame()
+    if c == "DK":  # Energy-Charts has gaps for Denmark; ENTSO-E (when the API key is set) fills them
+        alt = store.read("generation_entsoe", "dk")
+        if not alt.empty:
+            alt = _daily_mean(alt)
+            out = alt if out.empty else out.combine_first(alt)
+    if not ree.empty:
+        out = ree if out.empty else ree.combine_first(out)
+    return out
 
 
 def _country_load(c: str) -> pd.Series:
     if c == "GB":
         d = store.read("load", "gb")
         return _daily_mean(d["INDO"]) if not d.empty else pd.Series(dtype=float)
-    if c == "ES":
-        d = store.read("redata_demand", "es")
-        if not d.empty:
-            return _daily_mean(d.iloc[:, 0])
     d = store.read("load", EC_COUNTRY[c])
-    return _daily_mean(d["Load"]) if not d.empty and "Load" in d else pd.Series(dtype=float)
+    out = _daily_mean(d["Load"]) if not d.empty and "Load" in d else pd.Series(dtype=float)
+    if c == "ES":  # REE demand first, Energy-Charts load for missing days
+        r = store.read("redata_demand", "es")
+        if not r.empty:
+            r = _daily_mean(r.iloc[:, 0])
+            out = r if out.empty else r.combine_first(out)
+    return out
 
 
 def _flows() -> dict[tuple[str, str], pd.Series]:
@@ -175,8 +186,12 @@ def build(out_dir: Path | None = None) -> dict:
         frames = [gen[c].reindex(dates) for c in r["countries"] if gen.get(c) is not None and not gen[c].empty]
         if frames:
             g = pd.concat(frames).groupby(level=0).sum(min_count=1).reindex(dates)
-            # a day counts only when every country in the region reported (sources lag by different days)
-            complete = pd.concat([f.notna().any(axis=1) for f in frames], axis=1).all(axis=1)
+            # A day counts when every country that reported within 3 days of it also reported that day:
+            # this hides the ragged tail (sources lag by different days) without letting one source
+            # that is down for weeks blank the whole region.
+            got = pd.concat([f.notna().any(axis=1) for f in frames], axis=1)
+            expected = got.astype(float).rolling(7, center=True, min_periods=1).max().astype(bool)
+            complete = (got | ~expected).all(axis=1) & got.any(axis=1)
             g = _gwh(g.where(complete, axis=0))
         else:
             g = pd.DataFrame(index=dates)
@@ -184,7 +199,9 @@ def build(out_dir: Path | None = None) -> dict:
         loads = [col(load[c]) for c in r["countries"] if load.get(c) is not None and len(load[c])]
         if loads:
             lf = pd.concat(loads, axis=1)
-            region_load[rk] = _round(_gwh(lf.sum(axis=1, min_count=1).where(lf.notna().all(axis=1))).values, 2)
+            exp = lf.notna().astype(float).rolling(7, center=True, min_periods=1).max().astype(bool)
+            ok = (lf.notna() | ~exp).all(axis=1) & lf.notna().any(axis=1)
+            region_load[rk] = _round(_gwh(lf.sum(axis=1, min_count=1).where(ok)).values, 2)
         else:
             region_load[rk] = []
         keys = [weather_key[rk]] if rk in weather_key else list(weather_key.values())

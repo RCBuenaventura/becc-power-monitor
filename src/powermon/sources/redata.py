@@ -35,7 +35,7 @@ def parse(j: dict) -> pd.DataFrame:
             a = b["attributes"]
             name = a.get("title") or b.get("type")
             vals = a.get("values", [])
-            s = pd.Series({pd.Timestamp(v["datetime"]): v["value"] for v in vals}, dtype=float)
+            s = pd.Series({pd.Timestamp(v["datetime"]).tz_convert("UTC"): v["value"] for v in vals}, dtype=float)
             if not s.empty:
                 cols[name] = s
     if not cols:

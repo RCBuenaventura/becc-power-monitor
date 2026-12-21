@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BECC Power Monitor</title>
+<link rel="icon" href="img/crest.png">
 <meta name="description" content="Biweekly European power market view: generation, prices, interconnection flows and weather.">
 <meta name="claude:search" content="BECC power monitor dashboard Europe Iberia interconnections day-ahead prices generation mix weather">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,9 +17,12 @@
 <body>
 <header class="bar">
   <div class="brand">
-    <span class="mark" aria-hidden="true"></span>
+    <img class="crest" src="img/crest.png" alt="Bayes Business School crest" width="45" height="48">
+    <img class="club lt" src="img/becc.png" alt="Bayes Energy &amp; Commodities Club" width="116" height="48">
+    <img class="club dk" src="img/becc-dark.png" alt="Bayes Energy &amp; Commodities Club" width="116" height="48">
+    <span class="sep" aria-hidden="true"></span>
     <div>
-      <div class="title">BECC Power Monitor</div>
+      <div class="title">Power Monitor</div>
       <div class="sub" id="updated">Loading data…</div>
     </div>
   </div>
@@ -51,7 +55,8 @@
   </div>
   <div class="col wide">
     <article class="card" id="c-map">
-      <div class="head"><h2>Interconnections</h2><p class="hint" id="h-map"></p></div>
+      <div class="head row"><div><h2 id="t-map">Interconnections</h2><p class="hint" id="h-map"></p></div>
+        <button class="back" id="back" hidden>← Europe</button></div>
       <div class="chart" id="map" style="height:520px"></div>
     </article>
     <article class="card" id="c-flows">

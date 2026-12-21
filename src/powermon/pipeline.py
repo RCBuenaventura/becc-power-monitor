@@ -92,6 +92,8 @@ def update(start: str, end: str, only: set[str] | None = None) -> dict:
             _step(status, "entsoe/ntc", lambda: sum(store.write(df, "ntc", k) for k, df in entsoe_optional.ntc(c, s, e).items()))
             _step(status, "entsoe/reservoirs", lambda: sum(
                 store.write(df, "reservoirs", k) for k, df in entsoe_optional.reservoirs(c, s - pd.Timedelta(days=14), e).items()))
+            _step(status, "entsoe/generation_dk", lambda: store.write(
+                entsoe_optional.generation(c, ["DK_1", "DK_2"], s, e), "generation_entsoe", "dk"))
         else:
             status["entsoe"] = {"ok": None, "note": "skipped: no ENTSOE_API_KEY"}
 
