@@ -11,6 +11,9 @@ on:
       end:
         description: "Backfill end (YYYY-MM-DD), empty = today"
         required: false
+      only:
+        description: "Only these steps, comma separated (prices,generation,flows,gb,redata,weather,entsoe), empty = all"
+        required: false
 
 permissions:
   contents: write
@@ -44,7 +47,7 @@ jobs:
           ENTSOE_API_KEY: ${{ secrets.ENTSOE_API_KEY }}
         run: |
           if [ -n "${{ inputs.start }}" ]; then
-            python scripts/update_data.py --start "${{ inputs.start }}" --end "${{ inputs.end }}"
+            python scripts/update_data.py --start "${{ inputs.start }}" --end "${{ inputs.end }}" ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
           else
             python scripts/update_data.py --days 5
           fi
