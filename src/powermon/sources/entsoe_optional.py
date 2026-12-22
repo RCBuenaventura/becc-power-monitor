@@ -80,3 +80,11 @@ def generation(c, areas: list[str], start: pd.Timestamp, end: pd.Timestamp) -> p
     if not frames:
         return pd.DataFrame()
     return pd.concat(frames).groupby(level=0).sum(min_count=1)
+
+
+def load(c, area: str, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
+    """Actual total load (MW) of one bidding zone, hourly, UTC index."""
+    df = c.query_load(area, start=start, end=end)
+    df = df.to_frame() if isinstance(df, pd.Series) else df
+    col = "Actual Load" if "Actual Load" in df.columns else df.columns[0]
+    return df[[col]].rename(columns={col: "Load"}).tz_convert("UTC").resample("1h").mean()

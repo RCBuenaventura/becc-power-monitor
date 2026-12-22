@@ -61,8 +61,8 @@ def country_view(cc: str, vs: dict) -> str:
     return next(k for k, v in vs.items() if v["countries"] == [cc])
 
 
-TECH_COLORS = {"Coal": "#ec4647", "Nuclear": "#6a4ce2", "Other renewables": "#ee7fac", "Solar": "#f2a600",
-               "Hydro": "#00b894", "Gas": "#f47230", "Wind": "#257de0", "Other": "#9c9c9c"}
+TECH_COLORS = {"Coal": "#1c1c1c", "Nuclear": "#6a4ce2", "Other renewables": "#008a17", "Solar": "#f2a600",
+               "Hydro": "#257de0", "Gas": "#f47230", "Wind": "#00b894", "Other": "#9c9c9c"}
 SLOTS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 
 SOURCES = [
@@ -241,8 +241,31 @@ def build(out_dir: Path | None = None) -> dict:
         elif len(cs[members[0]]["zones"]) > 1 and members[0] in cprice:
             v_price[vk] = _round(cprice[members[0]].values, 2)
 
+    # zones of multi-zone countries: ENTSO-E generation (GWh/day) and load (GWh/day), when stored
+    zgen, zload = {}, {}
+    for c, info in cs.items():
+        if len(info["zones"]) < 2:
+            continue
+        for z in info["zones"]:
+            g = store.read("generation_entsoe", z)
+            if not g.empty:
+                g = _gwh(_daily_mean(g).reindex(dates))
+                zgen[z] = {t: _round(g[t].values, 1) for t in techs if t in g and g[t].notna().any()}
+            l = store.read("load_entsoe", z)
+            if not l.empty and "Load" in l:
+                zload[z] = _round(_gwh(col(_daily_mean(l["Load"]))).values, 1)
+    # ENTSO-E day-ahead NTC (MW, daily mean) for the country borders where it is published
+    ntc = {}
+    for a, b in (("ES", "FR"), ("FR", "ES"), ("ES", "PT"), ("PT", "ES")):
+        d = store.read("ntc", f"{a}-{b}")
+        if not d.empty:
+            ntc[f"{a}>{b}"] = _round(col(_daily_mean(d["ntc_mw"])).values, 0)
+
     pairs = sorted(flows)
     daily = {
+        "zgen": zgen,
+        "zload": zload,
+        "ntc": ntc,
         "dates": [f"{d:%Y-%m-%d}" for d in dates],
         "price": {z: _round(col(s).values, 2) for z, s in prices.items()},
         "price_gbp": {"GB": _round(col(gbp).values, 2)} if gbp is not None else {},
@@ -262,7 +285,9 @@ def build(out_dir: Path | None = None) -> dict:
         "last_date": daily["dates"][-1],
         "timezone": tz(),
         "regions": vs,
-        "countries": {c: {"name": i["name"], "zones": i["zones"], "view": country_view(c, vs)} for c, i in cs.items()},
+        "countries": {c: {"name": i["name"], "zones": i["zones"], "view": country_view(c, vs), "pop": pop[c]} for c, i in cs.items()},
+        "capacity_ntc": cfg.get("interconnectors", {}),
+        "no_utilisation": cfg.get("no_utilisation", []),
         "tech_colors": TECH_COLORS,
         "slots": SLOTS,
         "sources": SOURCES,

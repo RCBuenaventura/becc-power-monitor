@@ -206,3 +206,21 @@ svg.flag { display: inline-block; vertical-align: -2px; margin-left: 4px; flex: 
 .chip[hidden] { display: none; }
 @media (max-width: 760px) { .range .cal span { display: none; } }
 .cmp tfoot th, .cmp tfoot td { font-weight: 600; border-top: 1px solid var(--line); }
+
+.foot { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px 24px; flex-wrap: wrap; }
+.foot .sig { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.foot .ico { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; color: var(--ink2); }
+.foot .ico:hover { color: var(--ink); background: var(--line2); }
+.zslot:empty { display: none; }
+.zslot select { max-width: 150px; }
+.head.row { flex-wrap: wrap; }
+.head.row > div:first-child { flex: 1 1 140px; min-width: 0; }
+.zslot select { max-width: 128px; }
+.cmp th, .cmp td { padding: 6px 6px; }
+.hint:empty { display: none; }
+.kpi { position: relative; }
+.kb { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 6px;
+  background: transparent; color: var(--ink3); cursor: pointer; }
+.kb:hover { background: var(--line2); color: var(--ink); }
+.kb svg { width: 14px; height: 14px; }
+.kpi .l { padding-right: 26px; }

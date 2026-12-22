@@ -98,6 +98,13 @@ def update(start: str, end: str, only: set[str] | None = None) -> dict:
                 store.write(df, "reservoirs", k) for k, df in entsoe_optional.reservoirs(c, s - pd.Timedelta(days=14), e).items()))
             _step(status, "entsoe/generation_dk", lambda: store.write(
                 entsoe_optional.generation(c, ["DK_1", "DK_2"], s, e), "generation_entsoe", "dk"))
+            # zonal generation and load for countries with several bidding zones (website zone selector)
+            for zone in [z for info in countries().values() if len(info["zones"]) > 1 for z in info["zones"]]:
+                area = zone[:2] + "_" + zone[2:]  # NO1 -> NO_1
+                _step(status, f"entsoe/generation_zone/{zone}", lambda area=area, zone=zone: store.write(
+                    entsoe_optional.generation(c, [area], s, e), "generation_entsoe", zone))
+                _step(status, f"entsoe/load_zone/{zone}", lambda area=area, zone=zone: store.write(
+                    entsoe_optional.load(c, area, s, e), "load_entsoe", zone))
         else:
             status["entsoe"] = {"ok": None, "note": "skipped: no ENTSOE_API_KEY"}
 

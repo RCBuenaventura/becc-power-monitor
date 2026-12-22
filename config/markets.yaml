@@ -97,6 +97,139 @@ countries:
   LV: {name: Latvia, zones: [LV], ec: lv, weather: [[56.95, 24.11, 0.9, Riga]]}
   LT: {name: Lithuania, zones: [LT], ec: lt, weather: [[54.69, 25.28, 0.75, Vilnius], [54.90, 23.89, 0.4, Kaunas]]}
 
+# Interconnection capacity between countries per direction (MW), for the website's utilisation
+# of each border: mean |daily net flow| / capacity in the flow's direction.
+# Source: Ember, Europe Electricity Interconnection Data (REF_NTC.csv, year 2024), CC BY 4.0,
+#   https://ember-energy.org/data/europe-electricity-interconnection-data , which compiles the NTC
+#   values of ENTSO-E's Winter and Summer Outlook reports and aggregates bidding-zone borders to
+#   country borders. GB = 'UK' in the source. Retrieved 2026-12-22.
+# NTC is the commercial capacity: physical flows can exceed it (loop flows, flow-based markets).
+# Where ENTSO-E publishes a daily day-ahead NTC (ES-FR, ES-PT) that daily value is used instead.
+# Borders with Russia and Belarus are disconnected since February 2025 and are left out.
+# Borders where a border-level utilisation is NOT shown. On meshed AC borders the usable capacity is
+# set hour by hour by flow-based market coupling (Core region since 2022, Nordic region since
+# October 2024) or loop flows exceed the NTC, so |flow| / NTC can pass 100% and means nothing.
+# Utilisation is shown for HVDC links and radial or NTC-coupled borders, where the NTC is the limit.
+no_utilisation:
+  - AT-CZ   # Core flow-based, AC
+  - AT-HU   # Core flow-based, AC
+  - AT-SI   # Core flow-based, AC
+  - BE-LU   # Core flow-based, AC
+  - BE-NL   # Core flow-based, AC
+  - DE-AT   # Core flow-based, AC
+  - DE-CZ   # Core flow-based, AC
+  - DE-LU   # same bidding zone (DE-LU)
+  - DE-NL   # Core flow-based, AC
+  - DE-PL   # Core flow-based, AC
+  - FR-BE   # Core flow-based, AC
+  - FR-DE   # Core flow-based, AC
+  - PL-CZ   # Core flow-based, AC
+  - PL-SK   # Core flow-based, AC
+  - CH-AT   # meshed AC, loop flows exceed NTC
+  - DE-CH   # meshed AC, loop flows exceed NTC
+  - FR-CH   # meshed AC, loop flows exceed NTC
+  - CH-IT   # meshed AC, loop flows exceed NTC
+  - NO-SE   # Nordic flow-based, AC
+  - SE-FI   # Nordic flow-based, AC (SE1-FI) with HVDC (Fenno-Skan)
+  - NO-FI   # Nordic flow-based, AC
+  - PL-UA   # AC, flows exceed the published NTC
+
+interconnectors:
+  "AT>CH": 1200
+  "AT>CZ": 900
+  "AT>DE": 4900
+  "AT>HU": 800
+  "AT>IT": 625
+  "AT>SI": 950
+  "BE>DE": 1000
+  "BE>FR": 650
+  "BE>GB": 1000
+  "BE>LU": 300
+  "BE>NL": 1400
+  "CH>AT": 1200
+  "CH>DE": 4000
+  "CH>FR": 1300
+  "CH>IT": 4422
+  "CZ>AT": 900
+  "CZ>DE": 2800
+  "CZ>PL": 800
+  "DE>AT": 4900
+  "DE>BE": 1000
+  "DE>CH": 2200
+  "DE>CZ": 2600
+  "DE>DK": 3500
+  "DE>FR": 3000
+  "DE>LU": 2300
+  "DE>NL": 3950
+  "DE>NO": 1400
+  "DE>PL": 500
+  "DE>SE": 615
+  "DK>DE": 3485
+  "DK>GB": 800
+  "DK>NL": 700
+  "DK>NO": 1632
+  "DK>SE": 2415
+  "EE>FI": 1016
+  "EE>LV": 1060
+  "ES>FR": 2300
+  "ES>MA": 380
+  "ES>PT": 4000
+  "FI>EE": 1016
+  "FI>NO": 80
+  "FI>SE": 1470
+  "FR>BE": 2000
+  "FR>CH": 3200
+  "FR>DE": 3000
+  "FR>ES": 2700
+  "FR>GB": 4000
+  "FR>IT": 5100
+  "GB>BE": 1000
+  "GB>DK": 800
+  "GB>FR": 4000
+  "GB>IE": 900
+  "GB>NL": 1000
+  "GB>NO": 1400
+  "HU>AT": 800
+  "IE>GB": 900
+  "IT>AT": 145
+  "IT>CH": 1910
+  "IT>FR": 3300
+  "LT>LV": 1224
+  "LT>PL": 500
+  "LT>SE": 500
+  "LU>BE": 180
+  "LU>DE": 2300
+  "LV>EE": 850
+  "LV>LT": 1200
+  "MA>ES": 900
+  "NL>BE": 950
+  "NL>DE": 3950
+  "NL>DK": 700
+  "NL>GB": 1000
+  "NL>NO": 640
+  "NO>DE": 1400
+  "NO>DK": 1632
+  "NO>FI": 80
+  "NO>GB": 1400
+  "NO>NL": 640
+  "NO>SE": 3645
+  "PL>CZ": 800
+  "PL>DE": 3000
+  "PL>LT": 642
+  "PL>SE": 600
+  "PL>SK": 600
+  "PL>UA": 255
+  "PT>ES": 2950
+  "SE>DE": 615
+  "SE>DK": 2015
+  "SE>FI": 2400
+  "SE>LT": 700
+  "SE>NO": 3945
+  "SE>PL": 600
+  "SI>AT": 950
+  "SK>PL": 600
+  "UA>PL": 82.5
+
 # Price spreads tracked in the Interconnections section. Order matters: spread = a - b.
 # Capacities are indicative (MW) and only used for chart annotations; check them each season.
 borders:

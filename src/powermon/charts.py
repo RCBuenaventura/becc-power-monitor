@@ -31,8 +31,8 @@ ZONE_COLORS = {
 }
 # Technology stack (bottom -> top) mapped onto the validated slot order, reversed.
 TECH_COLORS = {
-    "Coal": SLOTS[7], "Nuclear": SLOTS[6], "Other renewables": SLOTS[4], "Solar": SLOTS[3],
-    "Hydro": SLOTS[2], "Gas": SLOTS[1], "Wind": SLOTS[0], "Other": OTHER,
+    "Coal": "#1c1c1c", "Nuclear": SLOTS[6], "Other renewables": SLOTS[5], "Solar": SLOTS[3],
+    "Hydro": SLOTS[0], "Gas": SLOTS[1], "Wind": SLOTS[2], "Other": OTHER,
 }
 TECH_ORDER = ["Coal", "Nuclear", "Other renewables", "Solar", "Hydro", "Gas", "Wind", "Other"]
 

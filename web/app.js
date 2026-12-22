@@ -63,17 +63,61 @@ function take(arr, dates) { return dates.map((d) => { const i = d == null ? unde
 const mean = (a) => { const v = a.filter((x) => x != null); return v.length ? v.reduce((p, c) => p + c, 0) / v.length : null; };
 const sum = (a) => { const v = a.filter((x) => x != null); return v.length ? v.reduce((p, c) => p + c, 0) : null; };
 const has = (a) => a.some((x) => x != null);
-const region = () => S.meta.regions[S.region];
+/** Markets picked in the Europe price chart (they drive the whole Europe dashboard); null = all. */
+const picked = () => (S.region === "europe" && S.mk && S.mk.length ? S.mk : null);
+function region() {
+  const r = S.meta.regions[S.region], pk = picked();
+  if (!pk) return r;
+  return { ...r, name: `Europe · ${pk.join(", ")}`, countries: pk, zones: pk.flatMap((c) => S.meta.countries[c].zones) };
+}
+/** Country of a single-country view with several bidding zones (NO, SE, DK), else null. */
+function zonalCountry() { const cs = S.meta.regions[S.region].countries; return cs.length === 1 && S.meta.countries[cs[0]].zones.length > 1 ? cs[0] : null; }
+/** Zone choice in a multi-zone country: "sum", "mean" or a zone code. */
+const zsel = () => { const c = zonalCountry(); return c ? (S.zs && S.zs[c]) || "sum" : null; };
+const AGG = {};
+/** Daily series of the current view: generation by technology, demand, weather and the price to show. */
+function vdata() {
+  const pk = picked(), zc = zonalCountry(), z = zsel();
+  if (zc && z !== "sum") {
+    const n = S.meta.countries[zc].zones.length, base = { gen: S.D.gen[S.region] || {}, load: S.D.load[S.region] || [], wx: S.D.weather[S.region] || {} };
+    if (z === "mean") {
+      const div = (a) => a.map((x) => (x == null ? null : x / n));
+      return { gen: Object.fromEntries(Object.entries(base.gen).map(([k, a]) => [k, div(a)])), load: div(base.load), wx: base.wx, price: S.D.cprice[zc], zoneNote: `mean of ${n} zones` };
+    }
+    return { gen: (S.D.zgen && S.D.zgen[z]) || {}, load: (S.D.zload && S.D.zload[z]) || [], wx: base.wx, price: S.D.price[z], zoneNote: z, zonal: true };
+  }
+  if (!pk) return { gen: S.D.gen[S.region] || {}, load: S.D.load[S.region] || [], wx: S.D.weather[S.region] || {},
+    price: (S.D.price_region || {})[S.region] || (zc ? S.D.cprice[zc] : null) };
+  const key = pk.join(","); if (AGG[key]) return AGG[key];
+  const N = S.D.dates.length, V = pk.map((c) => viewOf(c));
+  const gens = V.map((v) => S.D.gen[v] || {}).filter((g) => Object.keys(g).length), loads = V.map((v) => S.D.load[v] || []).filter((l) => l.length);
+  const ok = (arrs, i) => arrs.every((a) => a[i] != null);
+  const gen = {};
+  for (const t of Object.keys(S.meta.tech_colors)) {
+    if (!gens.some((g) => g[t])) continue;
+    gen[t] = Array.from({ length: N }, (_, i) => (gens.every((g) => Object.values(g).some((a) => a[i] != null)) ? sum(gens.map((g) => (g[t] ? g[t][i] : null))) || 0 : null));
+  }
+  const load = Array.from({ length: N }, (_, i) => (ok(loads, i) ? sum(loads.map((a) => a[i])) : null));
+  const wx = {};
+  for (const k of ["temp_pw", "precip_mm", "wind_ms"]) wx[k] = Array.from({ length: N }, (_, i) => {
+    let num = 0, den = 0; pk.forEach((c) => { const a = (S.D.weather[viewOf(c)] || {})[k]; if (a && a[i] != null) { num += a[i] * S.meta.countries[c].pop; den += S.meta.countries[c].pop; } });
+    return den ? Math.round((num / den) * 10) / 10 : null; });
+  const price = Array.from({ length: N }, (_, i) => {
+    let num = 0, den = 0; pk.forEach((c) => { const p = (S.D.cprice[c] || [])[i], l = (S.D.load[viewOf(c)] || [])[i]; if (p != null && l != null) { num += p * l; den += l; } });
+    return den ? num / den : null; });
+  return (AGG[key] = { gen, load, wx, price });
+}
 /** View name with its flag when the view is one country. */
-const rname = () => (region().countries.length === 1 ? `${region().name} ${flag(region().countries[0])}` : region().name);
+const rname = () => { const r = region(), z = zsel(); return r.countries.length === 1 ? `${r.name} ${flag(r.countries[0])}${z && z !== "sum" ? " · " + (z === "mean" ? "mean of zones" : z) : ""}` : r.name; };
 /** Colours for highlighted markets: crest red first, then the categorical slots (red slot left out). */
 const pick = (i) => [tok().red, ...S.meta.slots.slice(0, 7)][i];
 
 /** Price shown for the selected region: demand-weighted average for Europe, Iberia and the Nordics,
     the market's own zone otherwise (GB in £ or €). */
 function priceSel() {
-  const w = S.D.price_region && S.D.price_region[S.region];
-  if (w) { const multi = region().countries.length > 1, lab = multi ? "demand-weighted" : "average of zones";
+  const vd = vdata(), w = vd.price;
+  if (vd.zoneNote) return { arr: w || [], unit: "€/MWh", label: vd.zonal ? vd.zoneNote : "mean of zones", key: `${region().name} (${vd.zonal ? vd.zoneNote : "mean of zones"})` };
+  if (w) { const multi = region().countries.length > 1, lab = multi ? "demand-weighted" : "mean of zones";
     return { arr: w, unit: "€/MWh", label: lab, key: `${region().name} (${lab})` }; }
   const z = region().zones[0];
   return { arr: priceArr(z), unit: priceUnit(z), label: z, key: z };
@@ -81,7 +125,7 @@ function priceSel() {
 function priceArr(z) { return z === "GB" && S.cur === "GBP" && S.D.price_gbp && S.D.price_gbp.GB ? S.D.price_gbp.GB : S.D.price[z] || []; }
 const priceUnit = (z) => (z === "GB" && S.cur === "GBP" ? "£/MWh" : "€/MWh");
 function genFor(dates) {
-  const g = S.D.gen[S.region] || {}; const out = {};
+  const g = vdata().gen; const out = {};
   for (const t of Object.keys(S.meta.tech_colors)) if (g[t]) out[t] = take(g[t], dates);
   return out;
 }
@@ -107,11 +151,12 @@ function borderSeries(dates) {
 /** Stable colours per region: entities ranked by volume over the full history, top 7 get a slot. */
 const colourCache = {};
 function entityColours() {
-  if (colourCache[S.region]) return colourCache[S.region];
+  const ck = S.region + region().countries.join();
+  if (colourCache[ck]) return colourCache[ck];
   const all = borderSeries(S.D.dates); const rank = Object.entries(all).map(([k, v]) => [k, sum(v.map((x) => (x == null ? null : Math.abs(x)))) || 0])
     .sort((a, b) => b[1] - a[1]).map((x) => x[0]);
   const map = {}; rank.forEach((k, i) => (map[k] = i < 7 ? S.meta.slots[i] : null));
-  return (colourCache[S.region] = map);
+  return (colourCache[ck] = map);
 }
 
 /* ---------- chart helpers ---------- */
@@ -151,6 +196,7 @@ function render() {
   const labels = dates.map(dayLabel);
   const gen = genFor(dates);
   const ctx = { p, t, dates, ly, ly2, pdates, labels, gen };
+  zoneControls();
   renderKpis(ctx); renderMix(ctx); renderDaily(ctx); renderMap(ctx); renderFlows(ctx); renderPrice(ctx); renderWeather(ctx);
   footer();
   writeHash();
@@ -164,10 +210,19 @@ function delta(cur, ref, unit = "%") {
   const [arrow, cls] = d > eps ? ["▲", "pos"] : d < -eps ? ["▼", "neg"] : ["■", ""];
   return `<b class="${cls}">${arrow} ${d > 0 ? "+" : ""}${fmt(d, nd)}${unit === "%" ? "%" : " " + unit}</b>`;
 }
+/** Zone selector in the cards of a country with several bidding zones. */
+function zoneControls() {
+  const c = zonalCountry(), z = zsel();
+  for (const el of document.querySelectorAll(".zslot")) {
+    if (!c) { el.innerHTML = ""; continue; }
+    const zs = S.meta.countries[c].zones, opts = [["sum", "All zones · sum"], ["mean", "All zones · mean"], ...zs.map((x) => [x, x])];
+    el.innerHTML = `<select class="mini" aria-label="Bidding zone">${opts.map(([v, l]) => `<option value="${v}"${v === z ? " selected" : ""}>${l}</option>`).join("")}</select>`;
+  }
+}
 function renderKpis({ dates, ly, pdates, gen }) {
   const ps = priceSel(), P = ps.arr;
   const price = mean(take(P, dates)), priceP = mean(take(P, pdates)), priceL = mean(take(P, ly));
-  const L = S.D.load[S.region] || [];
+  const L = vdata().load;
   const dem = mean(take(L, dates)), demL = mean(take(L, ly));
   const genL = genFor(ly);
   const share = (g, ds) => { const tot = sum(totalGen(g, ds)); const r = sum(RENEW.filter((k) => g[k]).map((k) => sum(g[k]))); return tot ? (r / tot) * 100 : null; };
@@ -175,7 +230,7 @@ function renderKpis({ dates, ly, pdates, gen }) {
   const bs = borderSeries(dates), bsL = borderSeries(ly);
   let imp = netOver(bs, dates), impL = netOver(bsL, ly);
   if (S.region === "europe") { imp = extNet(dates); impL = extNet(ly); }
-  const W = (S.D.weather[S.region] || {}).temp_pw || [];
+  const W = vdata().wx.temp_pw || [];
   const tmp = mean(take(W, dates)), tmpL = mean(take(W, ly)), tmpP = mean(take(W, pdates));
   const demP = mean(take(L, pdates)), resP = share(genFor(pdates), pdates);
   const impP = S.region === "europe" ? extNet(pdates) : netOver(borderSeries(pdates), pdates);
@@ -183,11 +238,12 @@ function renderKpis({ dates, ly, pdates, gen }) {
     { l: `Day-ahead base · ${ps.label}`, v: fmt(price, 1), u: ps.unit, d: [`${delta(price, priceP)} vs prev.`, `${delta(price, priceL)} YoY`] },
     { l: "Demand", v: fmt(dem == null ? null : dem / 24, 1), u: "GW avg", d: [`${delta(dem, demP)} vs prev.`, `${delta(dem, demL)} YoY`] },
     { l: "Renewable share of generation", v: fmt(res, 1), u: "%", d: [`${delta(res, resP, "pp")} vs prev.`, `${delta(res, resL, "pp")} YoY`] },
-    { l: S.region === "europe" ? `Net imports from outside the ${region().countries.length} markets` : `Net imports · ${rname()}`, v: fmt(imp == null ? null : imp / 1000, 2), u: "GW",
-      d: [`${delta(gw(imp), gw(impP), "GW")} vs prev.`, `${delta(gw(imp), gw(impL), "GW")} YoY`] },
+    (() => { const sg = imp != null && imp < 0 ? -1 : 1, who = sg > 0 ? "Net importer" : "Net exporter", f = (x) => (x == null ? null : sg * gw(x));
+      return { l: S.region === "europe" ? `${who} from outside the ${region().countries.length} markets` : `${who} · ${rname()}`, v: fmt(imp == null ? null : Math.abs(imp) / 1000, 2), u: "GW",
+        d: [`${delta(f(imp), f(impP), "GW")} vs prev.`, `${delta(f(imp), f(impL), "GW")} YoY`] }; })(),
     { l: "Temperature", v: fmt(tmp, 1), u: "°C", d: [`${delta(tmp, tmpP, "°C")} vs prev.`, `${delta(tmp, tmpL, "°C")} YoY`] },
   ];
-  $("kpis").innerHTML = items.map((k) => `<div class="kpi"><div class="l">${k.l}</div><div class="v">${k.v}<small>${k.u}</small></div>
+  $("kpis").innerHTML = items.map((k) => `<div class="kpi"><button class="kb" title="Copy as PNG" aria-label="Copy ${k.l.replace(/<[^>]+>/g, "").trim()} as PNG">${ICON.copy}</button><div class="l">${k.l}</div><div class="v">${k.v}<small>${k.u}</small></div>
     <div class="d">${k.d.map((x) => `<span>${x}</span>`).join("")}</div></div>`).join("");
 }
 function netOver(b, ds) { return mean(ds.map((_, i) => sum(Object.values(b).map((s) => s[i])))); }
@@ -201,12 +257,15 @@ function extNet(dates) {
   return mean(daily);
 }
 
+/** Technology colour; coal is black, lifted to dark grey on the dark theme so it stays visible. */
+const techCol = (k, t) => (k === "Coal" && t.card.toLowerCase() !== "#ffffff" ? "#5b6167" : S.meta.tech_colors[k]);
 function renderMix({ t, gen }) {
+  $("t-mix").innerHTML = `Generation mix · ${rname()}`;
   const rows = Object.entries(gen).map(([k, s]) => [k, sum(s)]).filter(([, v]) => v != null && v > 0);
   const total = rows.reduce((a, [, v]) => a + v, 0);
-  if (!total) { $("h-mix").textContent = ""; return empty("mix"); }
-  $("h-mix").textContent = `Share of ${fmt(total / 1000, 2)} TWh generated in the period`;
-  const c = chart("mix"), colors = S.meta.tech_colors;
+  if (!total) { $("h-mix").textContent = ""; return empty("mix", vdata().zonal ? `No zonal generation for ${zsel()} yet (ENTSO-E, filled by the next data run).` : undefined); }
+  $("h-mix").textContent = "";
+  const c = chart("mix");
   c.setOption({
     ...base(t), tooltip: { trigger: "item", backgroundColor: t.card, borderColor: t.line, textStyle: { color: t.ink, fontSize: 12 },
       formatter: (q) => `<b>${q.name}</b><br>${fmt(q.value / 1000, 2)} TWh · ${fmt(q.percent, 1)}%` },
@@ -215,7 +274,7 @@ function renderMix({ t, gen }) {
       formatter: (n) => { const r = rows.find((x) => x[0] === n); return `${n}  {p|${fmt((r[1] / total) * 100, 1)}%}`; } },
     series: [{ type: "pie", radius: [58, 88], center: [92, "50%"], avoidLabelOverlap: true, label: { show: false },
       itemStyle: { borderColor: t.card, borderWidth: 2, borderRadius: 3 }, emphasis: { scale: false },
-      data: rows.sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ name: k, value: v, itemStyle: { color: colors[k] } })) }],
+      data: rows.sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ name: k, value: v, itemStyle: { color: techCol(k, t) } })) }],
     title: { text: `${fmt(total / 1000, 1)}`, subtext: "TWh", left: 92, top: "center", textAlign: "center", itemGap: 2,
       textStyle: { color: t.ink, fontSize: 18, fontWeight: 600, fontFamily: font }, subtextStyle: { color: t.ink2, fontSize: 11 } },
   }, true);
@@ -225,22 +284,22 @@ function renderMix({ t, gen }) {
     the others fade and each bar shows its total; click it again to reset. */
 function renderDaily({ t, labels, gen, dates }) {
   let techs = Object.keys(gen).filter((k) => has(gen[k]));
-  if (!techs.length) return empty("daily");
+  if (!techs.length) return empty("daily", vdata().zonal ? `No zonal generation for ${zsel()} yet (ENTSO-E, filled by the next data run).` : undefined);
   const f = techs.includes(S.focus) ? S.focus : null;
   if (f) techs = [f, ...techs.filter((k) => k !== f)];
   const tot = dates.map((_, i) => sum(techs.map((k) => gen[k][i])));
   const c = chart("daily");
-  $("h-daily").textContent = f ? `GWh per day · ${f} share at the base · click again to reset` : "GWh per day · click a technology to compare";
+  $("h-daily").textContent = ""; $("t-daily").innerHTML = `Daily generation mix · ${rname()}`;
   c.setOption({
     ...base(t), legend: legend(t, { left: 0, right: "auto", top: 0, itemGap: 8, textStyle: { color: t.ink, fontSize: 10 },
       data: Object.keys(S.meta.tech_colors).filter((k) => techs.includes(k)), selected: Object.fromEntries(techs.map((k) => [k, true])),
       inactiveColor: t.ink3 }),
-    grid: { left: 40, right: 8, top: f ? 74 : 52, bottom: 24 },
-    xAxis: axisX(t, labels), yAxis: axisY(t, ""),
+    grid: { left: 40, right: 8, top: f ? 92 : 70, bottom: 24 },
+    xAxis: axisX(t, labels), yAxis: axisY(t, "GWh"),
     tooltip: { ...base(t).tooltip, valueFormatter: (v) => (v == null ? "–" : fmt(v, 0) + " GWh") },
     series: [
       ...techs.map((k) => ({ name: k, type: "bar", stack: "g", barCategoryGap: "22%", data: gen[k],
-        itemStyle: { color: S.meta.tech_colors[k], borderColor: t.card, borderWidth: 1, opacity: f && k !== f ? 0.28 : 1 },
+        itemStyle: { color: techCol(k, t), borderColor: t.card, borderWidth: 1, opacity: f && k !== f ? 0.28 : 1 },
         label: k === f ? { show: true, position: "insideBottom", rotate: 90, align: "left", verticalAlign: "middle", distance: 4, fontSize: 9, fontWeight: 600, color: "#fff",
           formatter: (q) => (tot[q.dataIndex] && q.value != null ? fmt((q.value / tot[q.dataIndex]) * 100, 0) + "%" : "") } : { show: false } })),
       ...(f ? [{ name: "Total", type: "bar", stack: "g", data: tot.map((v) => (v == null ? null : 0)), itemStyle: { color: "transparent" }, tooltip: { show: false },
@@ -292,6 +351,55 @@ function frameFor(lines, w, h) {
   else { const d = ((x1 - x0) / want - (y1 - y0)) / 2; y0 -= d; y1 += d; }
   return [[x0, y1], [x1, y0]];
 }
+/** Where the straight line between two countries' anchors leaves the selected market: the last
+    crossing of its outline (coast for sea cables). Falls back to the midpoint. */
+const AT_BORDER = new Set(["es", "iberia", "pt", "ch", "be", "at", "pl", "lv", "ee"]);
+function borderPoint(a, b, R) {
+  const A = ANCHORS[a], B = ANCHORS[b], inA = R.has(a), inB = R.has(b);
+  if (inA === inB) return [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+  const [P, Q] = inA ? [A, B] : [B, A];  // from inside the market to outside
+  let best = null;
+  for (const f of GEO.features) {
+    if (!R.has(featCountry(f.properties.name))) continue;
+    const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
+    for (const poly of polys) for (const ring of poly) for (let i = 0; i < ring.length - 1; i++) {
+      const [x1, y1] = ring[i], [x2, y2] = ring[i + 1];
+      const d = (Q[0] - P[0]) * (y2 - y1) - (Q[1] - P[1]) * (x2 - x1); if (!d) continue;
+      const tt = ((x1 - P[0]) * (y2 - y1) - (y1 - P[1]) * (x2 - x1)) / d, uu = ((x1 - P[0]) * (Q[1] - P[1]) - (y1 - P[1]) * (Q[0] - P[0])) / d;
+      if (tt > 0 && tt < 1 && uu >= 0 && uu <= 1 && (best == null || tt > best)) best = tt;
+    }
+  }
+  if (best == null) return [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+  return [P[0] + (Q[0] - P[0]) * best, P[1] + (Q[1] - P[1]) * best];
+}
+/** Arrow of fixed size (px) at a border: outline in the flow direction, filled from the tail by the
+    mean utilisation (over 100% fills it all), with a "GW · % used" label beside it. */
+const arrowLabel = (v, pct) => `${fmt(v / 1000, 1)} GW${pct >= 0 ? ` · ${fmt(pct, 0)}% used` : pct === -2 ? " · flow-based¹" : ""}`;
+function arrowShape(api, t) {
+  const [cx, cy] = api.coord([api.value(0), api.value(1)]);
+  const [ax, ay] = api.coord([api.value(0) + api.value(2) * 10, api.value(1) + api.value(3) * 10]);
+  let ux = ax - cx, uy = ay - cy; const n = Math.hypot(ux, uy) || 1; ux /= n; uy /= n; const vx = -uy, vy = ux;
+  const Lt = 54, hl = 18, sw = 13, hw = 28, tail = [cx - ux * Lt / 2, cy - uy * Lt / 2];
+  const P = (s, w) => [tail[0] + ux * s + vx * w, tail[1] + uy * s + vy * w];
+  const outline = [P(0, -sw / 2), P(Lt - hl, -sw / 2), P(Lt - hl, -hw / 2), P(Lt, 0), P(Lt - hl, hw / 2), P(Lt - hl, sw / 2), P(0, sw / 2)];
+  const pct = api.value(5), f = Math.max(0, Math.min(1, pct / 100)) * Lt, kids = [];
+  kids.push({ type: "polygon", shape: { points: outline }, style: { fill: t.card, stroke: t.ink, lineWidth: 1.6, lineJoin: "round" } });
+  if (pct > 0) {
+    let fill;
+    if (f <= Lt - hl) fill = [P(0, -sw / 2), P(f, -sw / 2), P(f, sw / 2), P(0, sw / 2)];
+    else { const w = (hw / 2) * (Lt - f) / hl; fill = [P(0, -sw / 2), P(Lt - hl, -sw / 2), P(Lt - hl, -hw / 2), P(f, -w), P(f, w), P(Lt - hl, hw / 2), P(Lt - hl, sw / 2), P(0, sw / 2)]; }
+    kids.push({ type: "polygon", shape: { points: fill }, style: { fill: t.ink }, silent: true });
+  }
+  if (api.value(6)) {
+    // label on the outer end of the arrow (away from the market), so labels fan out instead of piling up
+    const o = api.value(7), ox = ux * o, oy = uy * o, lx = cx + ox * (Lt / 2 + 6), ly = cy + oy * (Lt / 2 + 6);
+    const align = ox > 0.35 ? "left" : ox < -0.35 ? "right" : "center", va = align !== "center" ? "middle" : oy > 0 ? "top" : "bottom";
+    const txt = arrowLabel(api.value(4), pct);
+    kids.push({ type: "text", x: lx + api.value(9), y: ly + api.value(8), silent: true, style: { text: txt, fill: t.card, backgroundColor: t.ink, padding: [3, 6], borderRadius: 4,
+      font: `600 10px ${font}`, align, verticalAlign: va } });
+  }
+  return { type: "group", children: kids };
+}
 function renderMap({ t, dates, p }) {
   const isEu = S.region === "europe", R = new Set(region().countries), tracked = Object.keys(S.meta.countries);
   const prices = {}; for (const c of tracked) prices[c] = mean(take(S.D.cprice[c] || [], dates));
@@ -301,7 +409,7 @@ function renderMap({ t, dates, p }) {
   const plain = p.label.replace(" · in progress", "");
   $("t-map").innerHTML = isEu ? "Mean day-ahead price by market" : `Interconnections · ${rname()}`;
   $("h-map").textContent = isEu ? `Mean day-ahead price ${plain}, €/MWh`
-    : `Mean flow ${plain} · arrow = direction · label = mean price, €/MWh`;
+    : `Mean flow ${plain} · arrow = direction, filled share = mean utilisation of the interconnection · pills = mean price, €/MWh`;
   $("back").hidden = isEu;
   if (!Object.values(prices).some((v) => v != null) && !Object.keys(S.D.flows).length) return empty("map");
   const c = chart("map");
@@ -313,15 +421,82 @@ function renderMap({ t, dates, p }) {
     lines.push({ k, a, b, from: v >= 0 ? a : b, to: v >= 0 ? b : a, v: Math.abs(v) });
   }
   const vmax = Math.max(1, ...lines.map((l) => l.v));
-  const mid = (l) => { const [x1, y1] = ANCHORS[l.from], [x2, y2] = ANCHORS[l.to], k = -0.06; return [(x1 + x2) / 2 - (y2 - y1) * k, (y1 + y2) / 2 + (x2 - x1) * k]; };
-  const lineData = lines.map((l) => ({ name: `${cname(l.from)} → ${cname(l.to)}`, value: l.v, coords: [ANCHORS[l.from], ANCHORS[l.to]],
-    lineStyle: { width: 1.2 + 6 * Math.sqrt(l.v / vmax), color: t.ink, opacity: 0.85 } }));
-  const labelled = new Set([...lines].sort((x, y) => y.v - x.v).filter((l) => l.v >= Math.max(100, 0.12 * vmax)).slice(0, 10).map((l) => l.k));
-  const flowLabels = lines.filter((l) => labelled.has(l.k)).map((l) => ({ name: `${cname(l.from)} → ${cname(l.to)}`, value: [...mid(l), l.v] }));
+  const frame = frameFor(lines, c.getWidth(), c.getHeight()), fw = frame[1][0] - frame[0][0];
+  // each border gets a short straight arrow centred between the two countries, pointing the way the
+  // power flows; its width follows the flow, its label gives GW and mean utilisation
+  // one arrow per border, same size for all, centred where the line between the two countries
+  // leaves the market; its inside fills with the mean utilisation, the label gives GW and % used
+  const fr = frameFor(lines, c.getWidth(), c.getHeight()), kmPerPx = (fr[1][0] - fr[0][0]) / c.getWidth(), minD = 84 * kmPerPx;
+  // small markets keep the arrows on the border; elsewhere each arrow moves into the neighbouring
+  // country, between its centre and the border, pointing at the selected market
+  const inside = !AT_BORDER.has(S.region);
+  for (const l of lines) {
+    const [x1, y1] = ANCHORS[l.from], [x2, y2] = ANCHORS[l.to], n = Math.hypot(x2 - x1, y2 - y1) || 1;
+    l.c = borderPoint(l.a, l.b, R); l.u = [(x2 - x1) / n, (y2 - y1) / n]; l.ut = utilisation(l.k, dates);
+    if (inside && R.has(l.a) !== R.has(l.b)) {
+      const P = ANCHORS[R.has(l.a) ? l.b : l.a], dx = l.c[0] - P[0], dy = l.c[1] - P[1], d = Math.hypot(dx, dy);
+      if (d > 0) { const s = Math.min(d, Math.max(0.45 * d, 80 * kmPerPx)) / d; l.c = [P[0] + dx * s, P[1] + dy * s]; }
+    }
+  }
+  for (let it = 0; it < 60; it++) {  // push apart arrows closer than ~84 px
+    let moved = false;
+    for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
+      const A = lines[i], B = lines[j]; let dx = A.c[0] - B.c[0], dy = A.c[1] - B.c[1], d = Math.hypot(dx, dy);
+      if (d >= minD) continue;
+      if (d < 1e-6) { dx = -A.u[1]; dy = A.u[0]; d = 1; }
+      const push = (minD - d) / 2 + 0.5; dx /= d; dy /= d;
+      A.c = [A.c[0] + dx * push, A.c[1] + dy * push]; B.c = [B.c[0] - dx * push, B.c[1] - dy * push]; moved = true;
+    }
+    if (!moved) break;
+  }
+  { // arrows step off the price pills
+    const pk = [...tracked.filter((c) => !zonal.has(c)), ...[...zonal].flatMap((c) => S.meta.countries[c].zones)].filter((n) => ANCHORS[n] && prices[n] != null).map((n) => ANCHORS[n]);
+    const rx = 58 * kmPerPx, ry = 30 * kmPerPx;
+    for (const l of lines) for (const P of pk) {
+      const dx = l.c[0] - P[0], dy = l.c[1] - P[1];
+      if (Math.abs(dx) < rx && Math.abs(dy) < ry) l.c = [l.c[0], P[1] + (dy > 0 ? ry : -ry)];  // move it above or below the pill
+    }
+  }
+  const labelled = new Set([...lines].sort((x, y) => y.v - x.v).filter((l) => l.v >= 50).slice(0, 16).map((l) => l.k));
+  // label boxes in screen px (same placement rule as arrowShape); overlapping ones are pushed apart
+  const boxes = lines.map((l) => {
+    if (!labelled.has(l.k)) return null;
+    const pct = l.ut ? (l.ut.fb ? -2 : l.ut.pct) : -1, o = R.has(l.from) ? 1 : -1, ox = l.u[0] * o, oy = -l.u[1] * o;
+    const x = l.c[0] / kmPerPx + ox * 33, y = -l.c[1] / kmPerPx + oy * 33, w = arrowLabel(l.v, pct).length * 5.9 + 12, h = 17;
+    const align = ox > 0.35 ? "left" : ox < -0.35 ? "right" : "center", va = align !== "center" ? "middle" : oy > 0 ? "top" : "bottom";
+    const x0 = align === "left" ? x : align === "right" ? x - w : x - w / 2, y0 = va === "top" ? y : va === "bottom" ? y - h : y - h / 2;
+    return { x0, y0, w, h, dx: 0, dy: 0 };
+  });
+  const pillAt = [...tracked.filter((c) => !zonal.has(c)), ...[...zonal].flatMap((c) => S.meta.countries[c].zones)]
+    .filter((n) => ANCHORS[n] && prices[n] != null).map((n) => [ANCHORS[n][0] / kmPerPx, -ANCHORS[n][1] / kmPerPx, 30, 10]);
+  const obst = [...lines.map((l) => [l.c[0] / kmPerPx, -l.c[1] / kmPerPx, 20, 20]), ...pillAt];
+  for (let it = 0; it < 80; it++) {
+    let moved = false;
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const A = boxes[i], B = boxes[j]; if (!A || !B) continue;
+      const ax = A.x0 + A.dx, ay = A.y0 + A.dy, bx = B.x0 + B.dx, by = B.y0 + B.dy;
+      const ovx = Math.min(ax + A.w, bx + B.w) - Math.max(ax, bx) + 3, ovy = Math.min(ay + A.h, by + B.h) - Math.max(ay, by) + 3;
+      if (ovx <= 0 || ovy <= 0) continue;
+      moved = true;
+      if (ovy <= ovx) { const s = (ay + A.h / 2 <= by + B.h / 2 ? -1 : 1) * ovy / 2; A.dy += s; B.dy -= s; }
+      else { const s = (ax + A.w / 2 <= bx + B.w / 2 ? -1 : 1) * ovx / 2; A.dx += s; B.dx -= s; }
+    }
+    // labels also step off other arrows and the price pills (those stay put)
+    for (let i = 0; i < boxes.length; i++) for (let j = 0; j < obst.length; j++) {
+      const A = boxes[i]; if (!A || i === j) continue;
+      const [cx, cy, hw, hh] = obst[j], ax = A.x0 + A.dx, ay = A.y0 + A.dy;
+      const ovx = Math.min(ax + A.w, cx + hw) - Math.max(ax, cx - hw) + 2, ovy = Math.min(ay + A.h, cy + hh) - Math.max(ay, cy - hh) + 2;
+      if (ovx <= 0 || ovy <= 0) continue;
+      moved = true;
+      if (ovy <= ovx) A.dy += (ay + A.h / 2 <= cy ? -1 : 1) * ovy; else A.dx += (ax + A.w / 2 <= cx ? -1 : 1) * ovx;
+    }
+    if (!moved) break;
+  }
+  const arrowData = lines.map((l, i) => ({ name: `${cname(l.from)} → ${cname(l.to)}`, value: [l.c[0], l.c[1], l.u[0], l.u[1], l.v, l.ut ? (l.ut.fb ? -2 : l.ut.pct) : -1, labelled.has(l.k) ? 1 : 0, R.has(l.from) ? 1 : -1, boxes[i] ? boxes[i].dy : 0, boxes[i] ? boxes[i].dx : 0], ut: l.ut }));
   // countries: selected market in crest red, the other tracked markets lighter, the rest neutral
   const regions = GEO.features.map((f) => f.properties.name).filter((n) => featCountry(n)).map((n) => {
-    const on = !isEu && R.has(featCountry(n));
-    return { name: n, itemStyle: { areaColor: on ? t.red : t.redSoft, borderColor: t.landEdge, borderWidth: zonal.has(featCountry(n)) ? 1.2 : 0.8 },
+    const fc = featCountry(n), on = isEu ? !!(picked() && R.has(fc)) : R.has(fc), zOn = zsel() && zsel() !== "sum" && zsel() !== "mean" && n === zsel();
+    return { name: n, itemStyle: { areaColor: on ? t.red : t.redSoft, borderColor: zOn ? t.ink : t.landEdge, borderWidth: zOn ? 2.2 : zonal.has(fc) ? 1.2 : 0.8 },
       emphasis: { itemStyle: { areaColor: t.red }, label: { show: false } } };
   });
   const pillNames = [...tracked.filter((c) => !zonal.has(c)), ...[...zonal].flatMap((c) => S.meta.countries[c].zones)];
@@ -331,7 +506,10 @@ function renderMap({ t, dates, p }) {
     ...base(t),
     tooltip: { trigger: "item", backgroundColor: t.card, borderColor: t.line, textStyle: { color: t.ink, fontSize: 12 },
       formatter: (q) => {
-        if (q.seriesType === "lines") return `<b>${q.name}</b><br>mean ${fmt(q.value, 0)} MW`;
+        if (q.seriesType === "custom") { const u = q.data.ut; q.value = q.data.value[4];
+          return `<b>${q.name}</b><br>mean ${fmt(q.value / 1000, 2)} GW` + (!u ? "" : u.fb
+            ? `<br><span style="color:${t.ink2}">meshed AC border: capacity is set hour by hour by flow-based coupling, no fixed border capacity</span>`
+            : `<br>utilisation ${fmt(u.pct, 0)}% of ${fmt(u.cap / 1000, 1)} GW <span style="color:${t.ink2}">(${u.src})</span>`); }
         const cc = featCountry(q.name);
         if (!cc) return cname(q.name);
         const isZone = q.name !== cc && q.name !== "LU", key = zonal.has(cc) && isZone ? q.name : cc;
@@ -342,15 +520,11 @@ function renderMap({ t, dates, p }) {
       itemStyle: { areaColor: t.land, borderColor: t.landEdge, borderWidth: 0.8 }, emphasis: { disabled: false, itemStyle: { areaColor: t.land }, label: { show: false } },
       select: { disabled: true }, regions, tooltip: { show: true } },
     series: [
-      { type: "lines", coordinateSystem: "geo", zlevel: 2, symbol: ["none", "arrow"], symbolSize: 10, data: lineData,
-        lineStyle: { curveness: 0.12, cap: "round" }, emphasis: { focus: "self", lineStyle: { opacity: 1 } } },
+      { type: "custom", coordinateSystem: "geo", zlevel: 4, data: arrowData, renderItem: (params, api) => arrowShape(api, t) },
       { type: "scatter", coordinateSystem: "geo", zlevel: 3, symbolSize: 1, itemStyle: { color: "transparent" }, data: pills,
         label: { show: true, position: "inside", color: t.ink, formatter: (q) => `{c|${q.name}} {v|${fmt(prices[q.name], 0)}}`,
           backgroundColor: t.card, borderColor: t.line, borderWidth: 0.5, borderRadius: 4, padding: [3, 6],
           rich: { c: { fontSize: 10, color: t.ink2, fontWeight: 500 }, v: { fontSize: isEu ? 13 : 11, fontWeight: 600, color: t.ink } } } },
-      { type: "scatter", coordinateSystem: "geo", zlevel: 4, symbolSize: 1, itemStyle: { color: "transparent" }, silent: true, tooltip: { show: false },
-        label: { show: true, position: "inside", formatter: (q) => `${fmt(q.value[2] / 1000, 1)} GW`, color: t.card, fontSize: 10, fontWeight: 600,
-          backgroundColor: t.ink, padding: [2, 5], borderRadius: 3 }, data: flowLabels },
     ],
   }, true);
   c.off("click");
@@ -360,11 +534,11 @@ function renderMap({ t, dates, p }) {
 /** Europe view: daily price of every country (mean of its zones). Click markets in the legend or
     on the chart to highlight them (up to 8) with daily labels; with two or more a table compares them. */
 function renderMarketPrices({ t, dates, labels, pdates }) {
-  $("t-flows").textContent = "Daily day-ahead price by market";
+  $("t-flows").textContent = "Daily day-ahead price by market (€/MWh)";
   $("fsum").innerHTML = "";
   const cs = Object.keys(S.meta.countries).filter((c) => has(take(S.D.cprice[c] || [], dates)));
   S.mk = (S.mk || []).filter((c) => cs.includes(c));
-  $("h-flows").textContent = S.mk.length ? `Daily base, €/MWh · click a market again to remove it` : "Daily base, €/MWh · click markets to compare them";
+  $("h-flows").textContent = "";
   if (!cs.length) { $("cmp").innerHTML = ""; return empty("flows"); }
   const col = (c) => (S.mk.includes(c) ? pick(S.mk.indexOf(c)) : t.ink3);
   const showLab = S.labels !== false && dates.length <= 62;
@@ -384,7 +558,7 @@ function renderMarketPrices({ t, dates, labels, pdates }) {
   }, true);
   const toggle = (name) => { if (!S.meta.countries[name]) return;
     S.mk = S.mk.includes(name) ? S.mk.filter((x) => x !== name) : S.mk.length < 8 ? [...S.mk, name] : S.mk;
-    renderMarketPrices({ t, dates, labels, pdates }); };
+    render(); };
   c.off("legendselectchanged"); c.off("click");
   c.on("legendselectchanged", (e) => toggle(e.name));
   c.on("click", (e) => { if (e.componentType === "series") toggle(e.seriesName); });
@@ -415,9 +589,8 @@ function renderFlows(ctx) {
   const isEu = false;
   flowSummary(dates);
   borderTable(dates);
-  $("t-flows").textContent = isEu ? "Net imports by market" : "Imports and exports by border";
-  $("h-flows").innerHTML = isEu ? "Daily mean, GW · above zero = net imports, below = net exports"
-    : `Daily mean, GW · above zero = imports into ${rname()}, below = exports`;
+  $("t-flows").innerHTML = `Imports and exports by border · ${rname()}`;
+  $("h-flows").textContent = "Daily mean (GW) | Positive = Imports | Negative = Exports";
   if (!keys.length) return empty("flows");
   const named = keys.filter((k) => col[k]).sort((a, b) => S.meta.slots.indexOf(col[a]) - S.meta.slots.indexOf(col[b]));
   const rest = keys.filter((k) => !col[k]);
@@ -437,6 +610,27 @@ function renderFlows(ctx) {
   }, true);
 }
 
+/** Capacity (MW) of a country border in the direction a->b on day index i: ENTSO-E day-ahead NTC
+    where published, otherwise the approximate nominal capacity from config. */
+function capOf(a, b, i) {
+  const n = S.D.ntc && S.D.ntc[`${a}>${b}`];
+  if (n && i != null && n[i] != null && n[i] > 0) return { mw: n[i], src: "ENTSO-E NTC" };
+  const v = (S.meta.capacity_ntc || {})[`${a}>${b}`];
+  return v ? { mw: v, src: "2024 NTC, ENTSO-E outlooks via Ember" } : null;
+}
+/** Mean utilisation of pair "a-b" over the dates: mean of |daily net flow| / capacity in the flow's direction. */
+function utilisation(k, dates) {
+  const [a, b] = k.split("-"), arr = S.D.flows[k] || []; const u = []; let src = null, capSum = 0;
+  if ((S.meta.no_utilisation || []).includes(k)) return { fb: true };
+  for (const d of dates) { const i = S.idx.get(d); if (i == null || arr[i] == null) continue;
+    const f = arr[i], c = f >= 0 ? capOf(a, b, i) : capOf(b, a, i); if (!c) continue;
+    u.push(Math.abs(f) / c.mw); src = src && src !== c.src ? "mixed" : c.src; capSum += c.mw; }
+  // a daily mean cannot exceed a controllable link's rating: small excesses are NTC below the cable rating
+  return u.length ? { pct: Math.min(100, mean(u) * 100), raw: mean(u) * 100, src, cap: capSum / u.length } : null;
+}
+/** Pair key for two countries, as stored in the flows data. */
+const pairKey = (x, y) => (S.D.flows[`${x}-${y}`] ? `${x}-${y}` : S.D.flows[`${y}-${x}`] ? `${y}-${x}` : null);
+
 /** One row per border of the selected market: period imports, exports and net (GWh), mean flow
     and the number of days it imported. Each border-day counts by its daily net flow. */
 function borderTable(dates) {
@@ -444,16 +638,18 @@ function borderTable(dates) {
   for (const [p, arr] of Object.entries(bs)) {
     const v = arr.filter((x) => x != null); if (!v.length) continue;
     const imp = v.filter((x) => x > 0).reduce((a, x) => a + x, 0) * 24 / 1000, exp = Math.abs(v.filter((x) => x < 0).reduce((a, x) => a + x, 0)) * 24 / 1000;
-    rows.push({ p, imp, exp, net: imp - exp, avg: mean(v) / 1000, days: v.filter((x) => x > 0).length, n: v.length });
+    const R0 = region().countries[0], k = region().countries.length === 1 ? pairKey(R0, p) : null, ut = k ? utilisation(k, dates) : null;
+    rows.push({ p, imp, exp, net: imp - exp, avg: mean(v) / 1000, days: v.filter((x) => x > 0).length, n: v.length, ut });
   }
   if (!rows.length) { $("cmp").innerHTML = ""; return; }
   rows.sort((a, b) => Math.abs(b.imp + b.exp) - Math.abs(a.imp + a.exp));
   const T = rows.reduce((a, r) => ({ imp: a.imp + r.imp, exp: a.exp + r.exp, net: a.net + r.net, avg: a.avg + r.avg }), { imp: 0, exp: 0, net: 0, avg: 0 });
   const sg = (x, nd) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${fmt(Math.abs(x), nd)}`;
   const fl = (c) => (/^[A-Z]{2}$/.test(c) ? " " + flag(c) : "");
-  $("cmp").innerHTML = `<table><thead><tr><th>Border</th><th>Imports, GWh</th><th>Exports, GWh</th><th>Net, GWh</th><th>Mean flow, GW</th><th>Days importing</th></tr></thead><tbody>` +
-    rows.map((r) => `<tr><th scope="row">${cname(r.p)}${fl(r.p)}</th><td>${fmt(r.imp, 0)}</td><td>${fmt(r.exp, 0)}</td><td>${sg(r.net, 0)}</td><td>${sg(r.avg, 2)}</td><td>${r.days} / ${r.n}</td></tr>`).join("") +
-    `</tbody><tfoot><tr><th scope="row">Total</th><td>${fmt(T.imp, 0)}</td><td>${fmt(T.exp, 0)}</td><td>${sg(T.net, 0)}</td><td>${sg(T.avg, 2)}</td><td></td></tr></tfoot></table>`;
+  $("cmp").innerHTML = `<table><thead><tr><th>Border</th><th>Imports, GWh</th><th>Exports, GWh</th><th>Net, GWh</th><th>Mean, GW</th><th>Utilisation</th><th>Import days</th></tr></thead><tbody>` +
+    rows.map((r) => `<tr><th scope="row">${cname(r.p)}${fl(r.p)}</th><td>${fmt(r.imp, 0)}</td><td>${fmt(r.exp, 0)}</td><td>${sg(r.net, 0)}</td><td>${sg(r.avg, 2)}</td><td title="${r.ut ? (r.ut.fb ? "meshed AC border, flow-based: no fixed border capacity" : r.ut.src + ", " + fmt(r.ut.cap / 1000, 1) + " GW") : "no capacity figure"}">${r.ut ? (r.ut.fb ? "FB<sup>1</sup>" : fmt(r.ut.pct, 0) + "%") : "–"}</td><td>${r.days} / ${r.n}</td></tr>`).join("") +
+    `</tbody><tfoot><tr><th scope="row">Total</th><td>${fmt(T.imp, 0)}</td><td>${fmt(T.exp, 0)}</td><td>${sg(T.net, 0)}</td><td>${sg(T.avg, 2)}</td><td></td><td></td></tr></tfoot></table>
+    <p class="hint">Utilisation: mean daily net flow over the capacity in the flow's direction. Capacity for ES-FR and ES-PT is the daily ENTSO-E day-ahead NTC. For other borders it is the 2024 NTC from the ENTSO-E seasonal outlooks, compiled by <a href="https://ember-energy.org/data/europe-electricity-interconnection-data" target="_blank" rel="noopener">Ember</a> (CC BY 4.0). Daily means hide hourly peaks.<br><sup>1</sup> Flow-based: on meshed AC borders (Core, Nordic, Switzerland) the market coupling sets capacity hour by hour and physical flows can exceed the NTC, so no utilisation is shown.</p>`;
 }
 /** Period totals of physical flows across the region's outer borders (for Europe: the 9 markets
     with the rest of Europe). Each border-day counts as import or export by its daily net flow. */
@@ -475,7 +671,7 @@ function renderPrice({ t, dates, ly, ly2, labels, p }) {
   const ps = priceSel(), P = ps.arr, unit = ps.unit, isGB = ps.label === "GB";
   $("cur").hidden = !isGB || !(S.D.price_gbp && S.D.price_gbp.GB);
   for (const b of $("cur").children) b.setAttribute("aria-pressed", String(b.dataset.c === S.cur));
-  $("h-price").textContent = `Daily base, ${unit} · ${isGB ? "GB, Elexon MID" : ps.label === "demand-weighted" ? "demand-weighted average" : ps.label}`;
+  $("h-price").textContent = ""; $("t-price").innerHTML = `Day-ahead price (${unit}) · ${rname()}`;
   const cur = take(P, dates), a = take(P, ly), b = take(P, ly2);
   if (!has(cur) && !has(a)) return empty("price");
   const y = +p.start.slice(0, 4);
@@ -494,7 +690,8 @@ function renderPrice({ t, dates, ly, ly2, labels, p }) {
 }
 
 function renderWeather({ t, dates, ly, ly2, labels, p }) {
-  const W = S.D.weather[S.region] || {};
+  const W = vdata().wx;
+  $("t-wx").innerHTML = `Weather · ${rname()}`;
   const g = (k, ds) => take(W[k] || [], ds);
   if (!has(g("temp_pw", dates)) && !has(g("precip_mm", dates)) && !has(g("wind_ms", dates))) return empty("wx", "No weather data for this period yet.");
   const c = chart("wx"), H = c.getHeight(), gap = 40, top0 = 50, h = (H - top0 - 22 - 2 * gap) / 3;
@@ -541,7 +738,7 @@ function download() {
       take(P, [ly[i]])[0], take(P, [ly2[i]])[0]])],
     [12, ...zones.map(() => 13), ...(gbp ? [13] : []), ...(wtd ? [26] : []), 30, 30]);
   // generation
-  const g = genFor(dates), techs = Object.keys(g), L = take(S.D.load[S.region] || [], dates);
+  const g = genFor(dates), techs = Object.keys(g), L = take(vdata().load, dates);
   sheet("Generation", [["Date", ...techs.map((k) => `${k} (GWh)`), "Total (GWh)", "Demand (GWh)"],
     ...dates.map((d, i) => [D(d), ...techs.map((k) => g[k][i]), sum(techs.map((k) => g[k][i])), L[i]])], [12, ...techs.map(() => 14), 12, 13]);
   // flows: by border (oriented to the region) and raw pairs
@@ -554,7 +751,7 @@ function download() {
       return [`${a} → ${b}`, round(mean(v)), v.length ? Math.min(...v) : null, v.length ? Math.max(...v) : null]; }),
     [], ["Date", ...pairs.map((k) => k.replace("-", " → "))], ...dates.map((d) => [D(d), ...pairs.map((k) => take(S.D.flows[k], [d])[0])])], [12, ...pairs.map(() => 11)]);
   // weather
-  const W = S.D.weather[S.region] || {}, w = (k, ds) => take(W[k] || [], ds);
+  const W = vdata().wx, w = (k, ds) => take(W[k] || [], ds);
   sheet("Weather", [["Date", "Temperature (°C)", "Precipitation (mm)", "Wind 10 m (m/s)", "Temperature last year (°C)", "Wind last year (m/s)"],
     ...dates.map((d, i) => [D(d), w("temp_pw", [d])[0], w("precip_mm", [d])[0], w("wind_ms", [d])[0], w("temp_pw", [ly[i]])[0], w("wind_ms", [ly[i]])[0]])], [12, 16, 18, 16, 24, 20]);
   sheet("Sources", [["Source", "Licence", "Used for", "URL"], ...S.meta.sources.map((s) => [s.name, s.licence, s.used_for, s.url]), [],
@@ -570,10 +767,11 @@ function download() {
 function alertLater() { $("download").disabled = true; setTimeout(() => { $("download").disabled = false; if (window.XLSX) download(); }, 1200); }
 
 /* ---------- state ---------- */
-function readHash() { const h = new URLSearchParams(location.hash.slice(1)); return { region: h.get("region"), period: h.get("period"), from: h.get("from"), to: h.get("to") }; }
+function readHash() { const h = new URLSearchParams(location.hash.slice(1)); return { region: h.get("region"), period: h.get("period"), from: h.get("from"), to: h.get("to"), mk: h.get("mk") }; }
 function writeHash() {
   const p = S.period.custom ? `period=custom&from=${S.period.start}&to=${S.period.end}` : `period=${S.period.id}`;
-  history.replaceState(null, "", `#region=${S.region}&${p}`);
+  const mk = S.region === "europe" ? `&mk=${(S.mk || []).join(",") || "all"}` : "";
+  history.replaceState(null, "", `#region=${S.region}&${p}${mk}`);
 }
 
 function setRegion(k, keepZone) {
@@ -632,6 +830,8 @@ function addCardTools() {
     tb.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; b.dataset.act === "copy" ? copyPng(card, b) : toggleFull(card); });
     card.appendChild(tb);
   }
+  // KPI boxes are redrawn on each render, so their copy buttons are handled by delegation
+  $("kpis").addEventListener("click", (e) => { const b = e.target.closest(".kb"); if (b) copyPng(b.closest(".kpi"), b); });
   const bd = document.createElement("div"); bd.id = "backdrop"; bd.hidden = true; bd.addEventListener("click", () => toggleFull(null)); document.body.appendChild(bd);
   addEventListener("keydown", (e) => { if (e.key === "Escape" && document.querySelector(".card.full")) toggleFull(null); });
 }
@@ -671,16 +871,41 @@ async function chartPng(card) {
   g.drawImage(img, pad, head, w, h);
   return new Promise((ok) => cv.toBlob(ok, "image/png"));
 }
+/** A KPI box drawn as PNG: label, value with unit, the two deltas in their colours, and the context line. */
+async function kpiPng(box) {
+  const t = tok(), scale = 2, w = Math.max(260, box.offsetWidth), h = 118, cs = getComputedStyle(document.documentElement);
+  const cv = document.createElement("canvas"); cv.width = w * scale; cv.height = h * scale;
+  const g = cv.getContext("2d"); g.scale(scale, scale); g.fillStyle = t.card; g.fillRect(0, 0, w, h); g.textBaseline = "alphabetic";
+  g.fillStyle = t.ink2; g.font = `400 12px ${font}`; g.fillText(box.querySelector(".l").textContent.trim(), 18, 26);
+  const v = box.querySelector(".v"), unit = v.querySelector("small")?.textContent || "", num = v.textContent.replace(unit, "").trim();
+  g.fillStyle = t.ink; g.font = `600 26px ${font}`; g.fillText(num, 18, 60); const nw = g.measureText(num).width;
+  g.fillStyle = t.ink2; g.font = `500 13px ${font}`; g.fillText(unit, 18 + nw + 5, 60);
+  let x = 18; g.font = `400 12px ${font}`;
+  for (const sp of box.querySelectorAll(".d > span")) {
+    for (const n of sp.childNodes) {
+      const txt = n.textContent; if (!txt) continue;
+      const cls = n.nodeType === 1 ? n.className : ""; g.font = `${n.nodeType === 1 && n.tagName === "B" ? 600 : 400} 12px ${font}`;
+      g.fillStyle = cls.includes("pos") ? cs.getPropertyValue("--pos").trim() : cls.includes("neg") ? cs.getPropertyValue("--neg").trim() : t.ink2;
+      g.fillText(txt, x, 84); x += g.measureText(txt).width;
+    }
+    x += 14;
+  }
+  g.fillStyle = t.ink3; g.font = `400 10px ${font}`;
+  g.fillText(`${region().name} · ${S.period.label.replace(" · in progress", "")} · BECC Power Monitor`, 18, 106);
+  return new Promise((ok) => cv.toBlob(ok, "image/png"));
+}
 async function copyPng(card, btn) {
-  const name = `BECC_${(card.querySelector("h2")?.textContent || "chart").replace(/[^A-Za-z0-9]+/g, "_")}_${S.region}_${S.period.id}.png`;
+  const isKpi = card.classList.contains("kpi"), make = () => (isKpi ? kpiPng(card) : chartPng(card));
+  const title = isKpi ? card.querySelector(".l").textContent : card.querySelector("h2")?.textContent;
+  const name = `BECC_${(title || "chart").trim().replace(/[^A-Za-z0-9]+/g, "_")}_${S.region}_${S.period.id}.png`;
   const flash = (ok, msg) => { btn.innerHTML = ok ? ICON.done : ICON.copy; toast(msg); setTimeout(() => (btn.innerHTML = ICON.copy), 1500); };
   try {
     // passing the promise keeps the click's permission while the image is drawn (Safari needs this)
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": chartPng(card) })]);
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": make() })]);
     flash(true, "Chart copied as PNG");
   } catch (e) {
     try {  // no clipboard access: save the file instead
-      const blob = await chartPng(card);
+      const blob = await make();
       if (DL) await DL.save({ filename: name, data: new Uint8Array(await blob.arrayBuffer()) });
       else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
       flash(true, "Clipboard not available: PNG downloaded");
@@ -714,6 +939,7 @@ async function init() {
   addEventListener("keydown", (e) => { if (e.key === "Escape") closeMore(); });
   $("period").innerHTML = S.periods.map((p) => `<option value="${p.id}">${p.label}</option>`).join("");
   const h = readHash();
+  S.mk = h.mk === "all" ? [] : h.mk ? h.mk.split(",").filter((c) => meta.countries[c]).slice(0, 8) : ["ES", "FR", "DE", "GB"];
   setRegion(meta.regions[h.region] ? h.region : "europe");
   if (h.period === "custom" && /^\d{4}-\d\d-\d\d$/.test(h.from || "") && /^\d{4}-\d\d-\d\d$/.test(h.to || "") && h.from <= h.to)
     setPeriod(null, customPeriod(h.from < meta.first_date ? meta.first_date : h.from, h.to > lastFull ? lastFull : h.to));
@@ -729,6 +955,7 @@ async function init() {
   $("cur").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { S.cur = b.dataset.c; render(); } });
   $("download").addEventListener("click", download);
   $("lblBtn").addEventListener("click", () => { S.labels = S.labels === false; render(); });
+  document.addEventListener("change", (e) => { if (e.target.closest(".zslot")) { const c = zonalCountry(); S.zs = { ...(S.zs || {}), [c]: e.target.value }; render(); } });
   addCardTools();
   $("back").addEventListener("click", () => { setRegion("europe"); render(); });
   addEventListener("resize", debounce(() => { Object.values(S.charts).forEach((c) => c.resize()); render(); }, 150));
@@ -743,7 +970,12 @@ function lastDataDay() {
 function footer() {
   const R = region().countries, ids = ["ec", ...(R.includes("ES") ? ["ree"] : []), ...(R.includes("GB") ? ["elexon", "ecb"] : []), ...(R.includes("DK") ? ["entsoe"] : []), "om"];
   const src = S.meta.sources.filter((x) => ids.includes(x.id)).map((x) => `<a href="${x.url}" target="_blank" rel="noopener">${x.name}</a>`).join(" · ");
-  $("foot").innerHTML = `Sources: ${src}`;
+  const L = window.BECC_LINKS || {};
+  const gh = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
+  const li = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M13.6 0H2.4A2.4 2.4 0 0 0 0 2.4v11.2A2.4 2.4 0 0 0 2.4 16h11.2a2.4 2.4 0 0 0 2.4-2.4V2.4A2.4 2.4 0 0 0 13.6 0zM4.9 13.3H2.6V6h2.3v7.3zM3.7 5a1.3 1.3 0 1 1 0-2.7 1.3 1.3 0 0 1 0 2.7zm9.6 8.3H11V9.8c0-.9 0-2-1.2-2s-1.4.9-1.4 1.9v3.6H6V6h2.2v1h.1c.3-.6 1.1-1.2 2.2-1.2 2.4 0 2.8 1.6 2.8 3.6v3.9z"/></svg>';
+  const links = [L.github ? `<a class="ico" href="${L.github}" target="_blank" rel="noopener" aria-label="GitHub profile" title="GitHub">${gh}</a>` : "",
+    L.linkedin ? `<a class="ico" href="${L.linkedin}" target="_blank" rel="noopener" aria-label="LinkedIn profile" title="LinkedIn">${li}</a>` : ""].join("");
+  $("foot").innerHTML = `<span class="src">Sources: ${src}</span><span class="sig">Developed by RCBuenaventura using Claude Opus 5.5${links}</span>`;
 }
 function debounce(fn, ms) { let h; return (...a) => { clearTimeout(h); h = setTimeout(() => fn(...a), ms); }; }
 

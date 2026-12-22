@@ -60,11 +60,11 @@
 <main class="grid">
   <div class="col">
     <article class="card" id="c-mix">
-      <h2>Generation mix</h2><p class="hint" id="h-mix"></p>
+      <div class="head row"><div><h2 id="t-mix">Generation mix</h2><p class="hint" id="h-mix"></p></div><span class="zslot"></span></div>
       <div class="chart" id="mix" style="height:250px"></div>
     </article>
     <article class="card" id="c-daily">
-      <h2>Daily generation mix</h2><p class="hint" id="h-daily">GWh per day</p>
+      <div class="head row"><div><h2 id="t-daily">Daily generation mix</h2><p class="hint" id="h-daily"></p></div><span class="zslot"></span></div>
       <div class="chart" id="daily" style="height:330px"></div>
     </article>
   </div>
@@ -84,19 +84,23 @@
   </div>
   <div class="col">
     <article class="card" id="c-price">
-      <div class="head row"><div><h2>Day-ahead price</h2><p class="hint" id="h-price">Daily base, €/MWh</p></div>
-        <div class="tools"><div class="cur" id="cur" role="group" aria-label="Currency" hidden><button data-c="EUR">€</button><button data-c="GBP">£</button></div>
+      <div class="head row"><div><h2 id="t-price">Day-ahead price (€/MWh)</h2><p class="hint" id="h-price"></p></div>
+        <div class="tools"><span class="zslot"></span><div class="cur" id="cur" role="group" aria-label="Currency" hidden><button data-c="EUR">€</button><button data-c="GBP">£</button></div>
         </div></div>
       <div class="chart" id="price" style="height:262px"></div>
     </article>
     <article class="card" id="c-wx">
-      <h2>Weather</h2><p class="hint" id="h-wx">Dashed = last year</p>
+      <h2 id="t-wx">Weather</h2>
       <div class="chart" id="wx" style="height:330px"></div>
     </article>
   </div>
 </main>
 
 <footer class="foot" id="foot"></footer>
+<script>
+  // footer links; set linkedin to the profile URL to show its icon
+  window.BECC_LINKS = { github: "https://github.com/RCBuenaventura", linkedin: "https://www.linkedin.com/in/ramoncb" };
+</script>
 <script src="flags.js"></script>
 <script src="app.js"></script>
 </body>
