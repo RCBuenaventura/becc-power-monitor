@@ -4,6 +4,8 @@
 
 # BECC Power Monitor
 
+**[Open the dashboard](https://rcbuenaventura.github.io/becc-power-monitor/)**
+
 This website tracks power markets in 17 European countries. It was built for the Power Markets team of the Bayes Energy & Commodities Club and downloads new data once a day.
 
 Start on the Europe map, which has the average price in each country. Click a country to open its page:
