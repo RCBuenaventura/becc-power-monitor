@@ -54,6 +54,7 @@ function prevPeriod(p) {
 }
 function customPeriod(a, b) {
   const da = parse(a), db = parse(b), same = da.getUTCFullYear() === db.getUTCFullYear();
+  if (a === b) return { id: "custom", custom: true, complete: true, start: a, end: b, label: `${da.getUTCDate()} ${MON[da.getUTCMonth()]} ${da.getUTCFullYear()}` };
   const lab = (d, y) => `${d.getUTCDate()} ${MON[d.getUTCMonth()]}${y ? " " + d.getUTCFullYear() : ""}`;
   return { id: "custom", custom: true, complete: true, start: a, end: b, label: `${lab(da, !same)} – ${lab(db, true)}` };
 }
@@ -198,6 +199,7 @@ function render() {
   const ctx = { p, t, dates, ly, ly2, pdates, labels, gen };
   zoneControls();
   renderKpis(ctx); renderMix(ctx); renderDaily(ctx); renderMap(ctx); renderFlows(ctx); renderPrice(ctx); renderWeather(ctx);
+  renderSources(ctx);
   footer();
   writeHash();
 }
@@ -265,18 +267,20 @@ function renderMix({ t, gen }) {
   const total = rows.reduce((a, [, v]) => a + v, 0);
   if (!total) { $("h-mix").textContent = ""; return empty("mix", vdata().zonal ? `No zonal generation for ${zsel()} yet (ENTSO-E, filled by the next data run).` : undefined); }
   $("h-mix").textContent = "";
-  const c = chart("mix");
+  const c = chart("mix"), W = c.getWidth(), H = c.getHeight();
+  // the ring, legend and total grow with the card (expanded view) and the group stays centred
+  const k = Math.max(0.8, Math.min(H / 250, W / 360, 3)), f = Math.max(1, Math.min(k, 1.8)), cx = 92 * k + Math.max(0, (W - 184 * k - 155 * f) / 2);
   c.setOption({
     ...base(t), tooltip: { trigger: "item", backgroundColor: t.card, borderColor: t.line, textStyle: { color: t.ink, fontSize: 12 },
       formatter: (q) => `<b>${q.name}</b><br>${fmt(q.value / 1000, 2)} TWh · ${fmt(q.percent, 1)}%` },
-    legend: { selectedMode: false, orient: "vertical", left: 182, top: "middle", icon: "circle", itemWidth: 8, itemHeight: 8, itemGap: 8,
-      textStyle: { color: t.ink, fontSize: 11, rich: { p: { color: t.ink2, width: 40, align: "right" } } },
+    legend: { selectedMode: false, orient: "vertical", left: cx + 90 * k, top: "middle", icon: "circle", itemWidth: 8 * f, itemHeight: 8 * f, itemGap: 8 * f,
+      textStyle: { color: t.ink, fontSize: 11 * f, rich: { p: { color: t.ink2, fontSize: 11 * f, width: 34 * f, align: "right" } } },
       formatter: (n) => { const r = rows.find((x) => x[0] === n); return `${n}  {p|${fmt((r[1] / total) * 100, 1)}%}`; } },
-    series: [{ type: "pie", radius: [58, 88], center: [92, "50%"], avoidLabelOverlap: true, label: { show: false },
+    series: [{ type: "pie", radius: [58 * k, 88 * k], center: [cx, "50%"], avoidLabelOverlap: true, label: { show: false },
       itemStyle: { borderColor: t.card, borderWidth: 2, borderRadius: 3 }, emphasis: { scale: false },
       data: rows.sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ name: k, value: v, itemStyle: { color: techCol(k, t) } })) }],
-    title: { text: `${fmt(total / 1000, 1)}`, subtext: "TWh", left: 92, top: "center", textAlign: "center", itemGap: 2,
-      textStyle: { color: t.ink, fontSize: 18, fontWeight: 600, fontFamily: font }, subtextStyle: { color: t.ink2, fontSize: 11 } },
+    title: { text: `${fmt(total / 1000, 1)}`, subtext: "TWh", left: cx, top: "center", textAlign: "center", itemGap: 2 * k,
+      textStyle: { color: t.ink, fontSize: 18 * k, fontWeight: 600, fontFamily: font }, subtextStyle: { color: t.ink2, fontSize: 11 * f } },
   }, true);
 }
 
@@ -298,7 +302,7 @@ function renderDaily({ t, labels, gen, dates }) {
     xAxis: axisX(t, labels), yAxis: axisY(t, "GWh"),
     tooltip: { ...base(t).tooltip, valueFormatter: (v) => (v == null ? "–" : fmt(v, 0) + " GWh") },
     series: [
-      ...techs.map((k) => ({ name: k, type: "bar", stack: "g", barCategoryGap: "22%", data: gen[k],
+      ...techs.map((k) => ({ name: k, type: "bar", stack: "g", barCategoryGap: "22%", barMaxWidth: 90, data: gen[k],
         itemStyle: { color: techCol(k, t), borderColor: t.card, borderWidth: 1, opacity: f && k !== f ? 0.28 : 1 },
         label: k === f ? { show: true, position: "insideBottom", rotate: 90, align: "left", verticalAlign: "middle", distance: 4, fontSize: 9, fontWeight: 600, color: "#fff",
           formatter: (q) => (tot[q.dataIndex] && q.value != null ? fmt((q.value / tot[q.dataIndex]) * 100, 0) + "%" : "") } : { show: false } })),
@@ -542,7 +546,7 @@ function renderMarketPrices({ t, dates, labels, pdates }) {
   if (!cs.length) { $("cmp").innerHTML = ""; return empty("flows"); }
   const col = (c) => (S.mk.includes(c) ? pick(S.mk.indexOf(c)) : t.ink3);
   const showLab = S.labels !== false && dates.length <= 62;
-  $("lblBtn").hidden = false; $("lblBtn").setAttribute("aria-pressed", String(S.labels !== false));
+  $("allBtn").hidden = true; $("lblBtn").hidden = false; $("lblBtn").setAttribute("aria-pressed", String(S.labels !== false));
   const c = chart("flows");
   const ordered = [...cs.filter((x) => !S.mk.includes(x)), ...S.mk];  // highlighted lines drawn last, on top
   c.setOption({
@@ -551,7 +555,7 @@ function renderMarketPrices({ t, dates, labels, pdates }) {
     grid: { left: 40, right: 8, top: 56, bottom: 22 }, xAxis: axisX(t, labels), yAxis: { ...axisY(t, ""), scale: true },
     tooltip: { ...base(t).tooltip, order: "valueDesc", valueFormatter: (v) => (v == null ? "–" : fmt(v, 1) + " €/MWh") },
     series: ordered.map((cc) => { const on = S.mk.includes(cc), dim = S.mk.length && !on;
-      return { name: cc, type: "line", data: dim ? [] : take(S.D.cprice[cc], dates), symbol: on ? "circle" : "none", symbolSize: 4, z: on ? 5 : 2,
+      return { name: cc, type: "line", data: dim ? [] : take(S.D.cprice[cc], dates), symbol: on || dates.length === 1 ? "circle" : "none", symbolSize: 4, z: on ? 5 : 2,
         lineStyle: { color: col(cc), width: on ? 2.2 : 1.2, opacity: dim ? 0.35 : 0.9 }, itemStyle: { color: col(cc) },
         label: { show: on && showLab, position: "top", fontSize: 9, color: col(cc), fontWeight: 600, formatter: (q) => (q.value == null ? "" : fmt(q.value, 0)) },
         emphasis: { disabled: true } }; }),
@@ -586,28 +590,36 @@ function renderFlows(ctx) {
   $("lblBtn").hidden = true;
   const bs = borderSeries(dates), col = entityColours();
   const keys = Object.keys(bs).filter((k) => has(bs[k]));
-  const isEu = false;
-  flowSummary(dates);
   borderTable(dates);
   $("t-flows").innerHTML = `Imports and exports by border · ${rname()}`;
-  $("h-flows").textContent = "Daily mean (GW) | Positive = Imports | Negative = Exports";
-  if (!keys.length) return empty("flows");
+  $("h-flows").textContent = "Daily mean (GW) | Positive = Imports | Negative = Exports · click a border to show only that one";
+  $("allBtn").hidden = true;
+  if (!keys.length) { flowSummary(bs); return empty("flows"); }
   const named = keys.filter((k) => col[k]).sort((a, b) => S.meta.slots.indexOf(col[a]) - S.meta.slots.indexOf(col[b]));
   const rest = keys.filter((k) => !col[k]);
-  const series = named.map((k) => ({ name: cname(k), data: bs[k].map((v) => (v == null ? null : v / 1000)), color: col[k] }));
-  if (rest.length) series.push({ name: "Other", color: OTHER_GREY, data: dates.map((_, i) => { const v = sum(rest.map((k) => bs[k][i])); return v == null ? null : v / 1000; }) });
+  const series = named.map((k) => ({ name: cname(k), keys: [k], data: bs[k].map((v) => (v == null ? null : v / 1000)), color: col[k] }));
+  if (rest.length) series.push({ name: "Other", keys: rest, color: OTHER_GREY, data: dates.map((_, i) => { const v = sum(rest.map((k) => bs[k][i])); return v == null ? null : v / 1000; }) });
   const net = dates.map((_, i) => sum(series.map((s) => s.data[i])));
+  // border filter: null = all borders; the period totals above the chart follow it
+  const only = series.find((s) => s.name === S.border) || null, on = (n) => !only || n === only.name;
+  $("allBtn").hidden = !only;
+  flowSummary(only ? Object.fromEntries(only.keys.map((k) => [k, bs[k]])) : bs, only && only.name);
   const c = chart("flows");
   c.setOption({
-    ...base(t), legend: legend(t, { left: 0, right: "auto", itemGap: 10, selectedMode: false }),
+    ...base(t), legend: legend(t, { left: 0, right: "auto", itemGap: 10, inactiveColor: t.ink3,
+      selected: Object.fromEntries([...series.map((s) => [s.name, on(s.name)]), ["Net", !only]]) }),
     grid: { left: 40, right: 8, top: 30, bottom: 22 }, xAxis: axisX(t, labels), yAxis: axisY(t, ""),
     tooltip: { ...base(t).tooltip, valueFormatter: (v) => (v == null ? "–" : `${v > 0 ? "+" : ""}${fmt(v, 2)} GW`) },
     series: [
-      ...series.map((s) => ({ name: s.name, type: "bar", stack: "f", stackStrategy: "samesign", data: s.data, barCategoryGap: "24%",
+      ...series.map((s) => ({ name: s.name, type: "bar", stack: "f", stackStrategy: "samesign", data: s.data, barCategoryGap: "24%", barMaxWidth: 90,
         itemStyle: { color: s.color, borderColor: t.card, borderWidth: 1 }, emphasis: { focus: "series" } })),
-      { name: isEu ? "Sum" : "Net", type: "line", data: net, symbol: "circle", symbolSize: 4, lineStyle: { color: t.ink, width: 1.5 }, itemStyle: { color: t.ink }, z: 5 },
+      { name: "Net", type: "line", data: net, symbol: "circle", symbolSize: 4, lineStyle: { color: t.ink, width: 1.5 }, itemStyle: { color: t.ink }, z: 5 },
     ],
   }, true);
+  const toggle = (name) => { S.border = name === "Net" || name === S.border ? null : name; renderFlows(ctx); };
+  c.off("legendselectchanged"); c.off("click");
+  c.on("legendselectchanged", (e) => toggle(e.name));
+  c.on("click", (e) => { if (e.componentType === "series" && e.seriesName !== "Net") toggle(e.seriesName); });
 }
 
 /** Capacity (MW) of a country border in the direction a->b on day index i: ENTSO-E day-ahead NTC
@@ -649,22 +661,19 @@ function borderTable(dates) {
   $("cmp").innerHTML = `<table><thead><tr><th>Border</th><th>Imports, GWh</th><th>Exports, GWh</th><th>Net, GWh</th><th>Mean, GW</th><th>Utilisation</th><th>Import days</th></tr></thead><tbody>` +
     rows.map((r) => `<tr><th scope="row">${cname(r.p)}${fl(r.p)}</th><td>${fmt(r.imp, 0)}</td><td>${fmt(r.exp, 0)}</td><td>${sg(r.net, 0)}</td><td>${sg(r.avg, 2)}</td><td title="${r.ut ? (r.ut.fb ? "meshed AC border, flow-based: no fixed border capacity" : r.ut.src + ", " + fmt(r.ut.cap / 1000, 1) + " GW") : "no capacity figure"}">${r.ut ? (r.ut.fb ? "FB<sup>1</sup>" : fmt(r.ut.pct, 0) + "%") : "–"}</td><td>${r.days} / ${r.n}</td></tr>`).join("") +
     `</tbody><tfoot><tr><th scope="row">Total</th><td>${fmt(T.imp, 0)}</td><td>${fmt(T.exp, 0)}</td><td>${sg(T.net, 0)}</td><td>${sg(T.avg, 2)}</td><td></td><td></td></tr></tfoot></table>
-    <p class="hint">Utilisation: mean daily net flow over the capacity in the flow's direction. Capacity for ES-FR and ES-PT is the daily ENTSO-E day-ahead NTC. For other borders it is the 2024 NTC from the ENTSO-E seasonal outlooks, compiled by <a href="https://ember-energy.org/data/europe-electricity-interconnection-data" target="_blank" rel="noopener">Ember</a> (CC BY 4.0). Daily means hide hourly peaks.<br><sup>1</sup> Flow-based: on meshed AC borders (Core, Nordic, Switzerland) the market coupling sets capacity hour by hour and physical flows can exceed the NTC, so no utilisation is shown.</p>`;
+    ${rows.some((r) => r.ut && r.ut.fb) ? `<p class="hint"><sup>1</sup> Flow-based: on meshed AC borders (Core, Nordic, Switzerland) the market coupling sets capacity hour by hour and physical flows can exceed the NTC, so no utilisation is shown.</p>` : ""}`;
 }
-/** Period totals of physical flows across the region's outer borders (for Europe: the 9 markets
-    with the rest of Europe). Each border-day counts as import or export by its daily net flow. */
-function flowSummary(dates) {
-  const R = new Set(region().countries); let imp = 0, exp = 0, n = 0;
-  for (const [k, arr] of Object.entries(S.D.flows)) {
-    const [a, b] = k.split("-"); if (R.has(a) === R.has(b)) continue;
-    take(arr, dates).forEach((x) => { if (x == null) return; n++; const v = (R.has(a) ? -x : x) * 24 / 1000; if (v > 0) imp += v; else exp -= v; });
-  }
+/** Period totals of the physical flows shown (partner -> daily MW, + = import), for all the outer
+    borders or the one selected. Each border-day counts as import or export by its daily net flow. */
+function flowSummary(bs, name) {
+  let imp = 0, exp = 0, n = 0;
+  const days = range(S.period.start, S.period.end).length;
+  for (const arr of Object.values(bs)) arr.forEach((x) => { if (x == null) return; n++; const v = x * 24 / 1000; if (v > 0) imp += v; else exp -= v; });
   if (!n) { $("fsum").innerHTML = ""; return; }
   const twh = (v) => (v >= 1000 ? `${fmt(v / 1000, 2)} <small>TWh</small>` : `${fmt(v, 0)} <small>GWh</small>`);
-  const net = imp - exp, days = dates.length;
-  const eu = S.region === "europe";
-  $("fsum").innerHTML = [[eu ? "Imports from rest of Europe" : "Imports", twh(imp), `${fmt(imp / days / 24, 2)} GW avg`], [eu ? "Exports to rest of Europe" : "Exports", twh(exp), `${fmt(exp / days / 24, 2)} GW avg`],
-    ["Net", `${net >= 0 ? "+" : "−"}${twh(Math.abs(net))}`, net >= 0 ? "net importer" : "net exporter"]]
+  const net = imp - exp, w = name ? ` · ${name}` : "";
+  $("fsum").innerHTML = [[`Imports${w}`, twh(imp), `${fmt(imp / days / 24, 2)} GW avg`], [`Exports${w}`, twh(exp), `${fmt(exp / days / 24, 2)} GW avg`],
+    [`Net${w}`, `${net >= 0 ? "+" : "−"}${twh(Math.abs(net))}`, net >= 0 ? "net importer" : "net exporter"]]
     .map(([l, v, d]) => `<div><span class="l">${l}</span><span class="v">${v}</span><span class="d">${d}</span></div>`).join("");
 }
 function renderPrice({ t, dates, ly, ly2, labels, p }) {
@@ -675,14 +684,15 @@ function renderPrice({ t, dates, ly, ly2, labels, p }) {
   const cur = take(P, dates), a = take(P, ly), b = take(P, ly2);
   if (!has(cur) && !has(a)) return empty("price");
   const y = +p.start.slice(0, 4);
+  const dot = dates.length === 1 ? "circle" : "none";  // one day has no line to draw
   const c = chart("price");
   c.setOption({
     ...base(t), legend: legend(t, { left: 0, right: "auto", data: [String(y), String(y - 1), String(y - 2)] }),
     grid: { left: 40, right: 8, top: 30, bottom: 22 }, xAxis: axisX(t, labels), yAxis: { ...axisY(t, ""), scale: true },
     tooltip: { ...base(t).tooltip, valueFormatter: (v) => (v == null ? "–" : fmt(v, 1) + " " + unit) },
     series: [
-      { name: String(y - 2), type: "line", data: b, symbol: "none", lineStyle: { color: t.ink3, width: 1.5, type: [2, 3] }, itemStyle: { color: t.ink3 } },
-      { name: String(y - 1), type: "line", data: a, symbol: "none", lineStyle: { color: t.ink2, width: 1.5, type: [6, 4] }, itemStyle: { color: t.ink2 } },
+      { name: String(y - 2), type: "line", data: b, symbol: dot, symbolSize: 6, lineStyle: { color: t.ink3, width: 1.5, type: [2, 3] }, itemStyle: { color: t.ink3 } },
+      { name: String(y - 1), type: "line", data: a, symbol: dot, symbolSize: 6, lineStyle: { color: t.ink2, width: 1.5, type: [6, 4] }, itemStyle: { color: t.ink2 } },
       { name: String(y), type: "line", data: cur, symbol: "circle", symbolSize: 5, showSymbol: dates.length <= 16, lineStyle: { color: t.red, width: 2 },
         itemStyle: { color: t.red, borderColor: t.card, borderWidth: 1 }, z: 5 },
     ],
@@ -703,9 +713,9 @@ function renderWeather({ t, dates, ly, ly2, labels, p }) {
   const series = [];
   vars.forEach(([k, , u], i) => years.forEach(([yy, ds], j) => {
     const data = g(k, ds), vf = (v) => (v == null ? "–" : fmt(v, 1) + " " + u);
-    if (k === "precip_mm") series.push({ name: String(yy), type: "bar", xAxisIndex: i, yAxisIndex: i, data, barGap: "10%", barCategoryGap: "28%",
+    if (k === "precip_mm") series.push({ name: String(yy), type: "bar", xAxisIndex: i, yAxisIndex: i, data, barGap: "10%", barCategoryGap: "28%", barMaxWidth: 40,
       itemStyle: { color: look[j].color, borderRadius: [2, 2, 0, 0] }, tooltip: { valueFormatter: vf }, z: 3 - j });
-    else series.push({ name: String(yy), type: "line", xAxisIndex: i, yAxisIndex: i, data, symbol: "none", z: 5 - j,
+    else series.push({ name: String(yy), type: "line", xAxisIndex: i, yAxisIndex: i, data, symbol: dates.length === 1 ? "circle" : "none", symbolSize: 6, z: 5 - j,
       lineStyle: { color: look[j].color, width: look[j].width, type: look[j].type }, itemStyle: { color: look[j].color }, tooltip: { valueFormatter: vf } });
   }));
   c.setOption({
@@ -718,6 +728,61 @@ function renderWeather({ t, dates, ly, ly2, labels, p }) {
     tooltip: { ...base(t).tooltip },
     series,
   }, true);
+}
+
+/* ---------- sources under each chart ---------- */
+const EC = "https://www.energy-charts.info/charts/", ELX = "https://bmrs.elexon.co.uk/", ELX_API = "https://data.elexon.co.uk/bmrs/api/v1/datasets/";
+const EIC = { ES: "10YES-REE------0", NO1: "10YNO-1--------2", NO2: "10YNO-2--------T", NO3: "10YNO-3--------J", NO4: "10YNO-4--------9", NO5: "10Y1001A1001A48H",
+  SE1: "10Y1001A1001A44P", SE2: "10Y1001A1001A45N", SE3: "10Y1001A1001A46L", SE4: "10Y1001A1001A47J", DK1: "10YDK-1--------W", DK2: "10YDK-2--------M" };
+/** ENTSO-E page opened on one or more bidding zones and one day (its generation page rejects longer ranges). */
+const entsoe = (path, zones, df) => `https://transparency.entsoe.eu/${path}?appState=` + encodeURIComponent(JSON.stringify({ sa: zones.map((z) => "BZN|" + EIC[z]), st: "BZN", mm: true, ma: false, sp: "HALF", dt: "TABLE", df, tz: "CET" }));
+/** Links that open each source on the data behind the chart: same countries, same dates (Energy-Charts
+    pages go by month, or by year when the period spans several months). */
+function renderSources({ p, dates }) {
+  const R = region().countries, eu = S.region === "europe", nextDay = ymd(new Date(parse(p.end).getTime() + 864e5));
+  const y0 = +p.start.slice(0, 4), y1 = +p.end.slice(0, 4), month = p.start.slice(0, 7) === p.end.slice(0, 7) ? p.start.slice(5, 7) : null;
+  const years = Array.from({ length: y1 - y0 + 1 }, (_, i) => y0 + i), short = dates.length <= 31;  // longer raw files are too heavy to open
+  const link = (text, url, title) => `<a href="${url.replace(/&/g, "&amp;")}" target="_blank" rel="noopener" title="${title || text}">${text}</a>`;
+  // one Energy-Charts link per country (and year)
+  const ec = (what, cs, url) => (cs.length ? [`Energy-Charts ${what}: ` + cs.flatMap((c) => years.map((y) => link(years.length > 1 ? `${c} ${y}` : c, EC + url(c, y), `Energy-Charts, ${what}, ${cname(c)} ${y}`))).join(" ")] : []);
+  const daily = (page) => (c, y) => `${page}/chart.htm?l=en&c=${c}&interval=day&year=${y}&day=${month ? "m" + month : "y"}`;
+  const span = (y) => (month ? `interval=month&year=${y}&month=${month}` : `interval=year&year=${y}`);
+  const raw = (set, q, what) => (short ? [link(`${what}, raw data`, `${ELX_API}${set}/stream?${q}`, `Elexon ${what}, raw data for the period`)] : []);
+
+  const price = (cs, gbp) => [...ec("daily prices", cs.filter((c) => c !== "GB"), daily("price_average")),
+    ...(cs.includes("GB") ? [link("Elexon market index (GB)", ELX + "market-index-prices"), ...raw("MID", `from=${p.start}T00:00Z&to=${nextDay}T00:00Z`, "GB index"),
+      ...(gbp ? [] : [link("ECB EUR/GBP", "https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.GBP.EUR.SP00.A")])] : [])];
+
+  const z = zsel(), zone = z && z !== "sum" && z !== "mean" ? z : null, last = dayLabel(p.end), perType = (zs) => entsoe("generation/actual/perType/generation", zs, [p.end, p.end]);
+  const gen = zone ? [link(`ENTSO-E generation by type (${zone}, ${last})`, perType([zone]))] : [
+    ...(R.includes("ES") ? [link("Red Eléctrica (ES)", `https://www.ree.es/en/datos/generation/generation-structure?start_date=${p.start}T00:00&end_date=${p.end}T23:59&time_trunc=day&systemElectric=nacional`)] : []),
+    ...ec("daily generation", R.filter((c) => c !== "GB" && c !== "ES"), daily("energy")),
+    ...(R.includes("DK") ? [link(`ENTSO-E (DK, fills gaps, ${last})`, perType(["DK1", "DK2"]))] : []),
+    ...(R.includes("GB") ? [link("Elexon generation by fuel (GB)", ELX + "generation-by-fuel-type"), ...raw("FUELHH", `settlementDateFrom=${p.start}&settlementDateTo=${p.end}`, "GB fuel mix")] : [])];
+
+  let flows = [];
+  if (!eu) {
+    const inR = new Set(R), pairs = Object.keys(S.D.flows).filter((k) => k.split("-").some((c) => inR.has(c)));
+    const cap = new Set(pairs.map((k) => utilisation(k, dates)).filter((u) => u && u.src).map((u) => u.src));
+    const rest = R.filter((c) => c !== "GB");
+    flows = [...ec("physical flows", rest, (c, y) => `power/chart.htm?l=en&c=${c}&${span(y)}&source=cbpf_saldo&stacking=stacked_absolute`),
+      ...(pairs.some((k) => k.startsWith("GB-")) ? [link("Elexon interconnectors (GB)", ELX + "interconnector-flows"), ...raw("FUELHH", `settlementDateFrom=${p.start}&settlementDateTo=${p.end}`
+        + ["INTFR", "INTIFA2", "INTELEC", "INTNED", "INTNEM", "INTNSL", "INTVKL", "INTIRL", "INTEW", "INTGRNL"].map((f) => "&fuelType=" + f).join(""), "GB interconnectors")] : []),
+      ...(inR.has("ES") ? [link("Red Eléctrica (Morocco)", `https://apidatos.ree.es/en/datos/intercambios/marruecos-frontera-programado?start_date=${p.start}T00:00&end_date=${p.end}T23:59&time_trunc=day`)] : []),
+      ...([...cap].some((s) => s === "mixed" || s === "ENTSO-E NTC") ? [link(`ENTSO-E day-ahead capacity (ES, ${last})`, entsoe("transmission/forecast/dayAhead", ["ES"], p.end))] : []),
+      ...([...cap].some((s) => s === "mixed" || s.includes("Ember")) ? [link("Ember capacity 2024 (CC BY 4.0)", "https://ember-energy.org/data/europe-electricity-interconnection-data/")] : [])];
+  }
+  const map = years.map((y) => link(`Energy-Charts price map${years.length > 1 ? " " + y : ""}`, `${EC}price_average_map/chart.htm?l=en&c=EU&${span(y)}`));
+  const wx = R.map((c) => { const xy = S.meta.countries[c].cities || [];
+    return link(c, `https://open-meteo.com/en/docs/historical-weather-api?latitude=${xy.map((v) => v[0]).join(",")}&longitude=${xy.map((v) => v[1]).join(",")}&start_date=${p.start}&end_date=${p.end}`
+      + "&hourly=&daily=temperature_2m_mean,precipitation_sum,wind_speed_10m_mean&wind_speed_unit=ms&timezone=Europe%2FBerlin", `Open-Meteo, cities of ${cname(c)}`); });
+
+  const put = (id, items) => { $("s-" + id).innerHTML = items.length ? "Source: " + items.join(" · ") : ""; };
+  put("mix", gen); put("daily", gen);
+  put("map", eu ? [...map, ...price(["GB"])] : [...flows, ...map]);
+  put("flows", eu ? price(R) : flows);
+  put("price", price(R, R.length === 1 && S.cur === "GBP"));
+  put("wx", ["Open-Meteo: " + wx.join(" ")]);
 }
 
 /* ---------- xlsx ---------- */
@@ -754,8 +819,9 @@ function download() {
   const W = vdata().wx, w = (k, ds) => take(W[k] || [], ds);
   sheet("Weather", [["Date", "Temperature (°C)", "Precipitation (mm)", "Wind 10 m (m/s)", "Temperature last year (°C)", "Wind last year (m/s)"],
     ...dates.map((d, i) => [D(d), w("temp_pw", [d])[0], w("precip_mm", [d])[0], w("wind_ms", [d])[0], w("temp_pw", [ly[i]])[0], w("wind_ms", [ly[i]])[0]])], [12, 16, 18, 16, 24, 20]);
-  sheet("Sources", [["Source", "Licence", "Used for", "URL"], ...S.meta.sources.map((s) => [s.name, s.licence, s.used_for, s.url]), [],
-    ["Notes"], ...Object.values(S.meta.notes).map((n) => [n]), ["Generation and demand are GWh per day (daily mean MW × 24). Times are CET/CEST calendar days."]], [32, 18, 70, 34]);
+  const used = [...document.querySelectorAll(".srcs a")].map((a) => [a.closest(".srcs").previousElementSibling.querySelector("h2").textContent.trim(), a.title, a.href]);
+  sheet("Sources", [["Chart", "Source", "URL"], ...used, [],
+    ["Generation and demand are GWh per day (daily mean MW × 24). Times are CET/CEST calendar days."]], [44, 52, 90]);
   const filename = `BECC_Power_${r.name.replace(/\s+/g, "")}_${p.start}_${p.end}.xlsx`;
   if (DL) {  // inside a claude.ai artifact the sandbox blocks plain downloads; the platform saves the file
     const data = new Uint8Array(XLSX.write(wb, { bookType: "xlsx", type: "array", compression: true }));
@@ -775,6 +841,7 @@ function writeHash() {
 }
 
 function setRegion(k, keepZone) {
+  if (k !== S.region) S.border = null;
   S.region = k;
   for (const b of $("region").children) b.setAttribute("aria-selected", String(b.dataset.k === k));
   const item = $("moreList").querySelector(`[data-k="${k}"]`);
@@ -790,7 +857,7 @@ function setPeriod(id, custom) {
     const o = opt || sel.insertBefore(document.createElement("option"), sel.firstChild); o.value = "custom"; o.textContent = S.period.label;
   } else if (opt) opt.remove();
   sel.value = S.period.id;
-  $("from").value = S.period.start; $("to").value = S.period.end;
+  $("from").value = S.period.start; $("to").value = S.period.end; $("day").value = S.period.end;
   if (S.period.custom) { $("prev").disabled = S.period.start <= S.meta.first_date; $("next").disabled = S.period.end >= S.lastFull; return; }
   const i = S.periods.indexOf(S.period);
   $("next").disabled = i <= 0; $("prev").disabled = i >= S.periods.length - 1;
@@ -806,12 +873,17 @@ function stepPeriod(dir) {
   } else setPeriod(S.periods[S.periods.indexOf(p) - dir].id);
   render();
 }
-function applyRange() {
-  let a = $("from").value, b = $("to").value;
+function closePops() { for (const k of ["range", "day"]) { $(k + "Pop").hidden = true; $(k + "Btn").setAttribute("aria-expanded", "false"); } }
+function applyDay() {
+  const d = $("day").value;
+  if (!d) return toast("Choose a day");
+  applyRange(d, d);
+}
+function applyRange(a = $("from").value, b = $("to").value) {
   if (!a || !b) return toast("Choose a start and an end date");
   if (a > b) [a, b] = [b, a];
-  a = a < S.meta.first_date ? S.meta.first_date : a; b = b > S.lastFull ? S.lastFull : b;
-  setPeriod(null, customPeriod(a, b)); $("rangePop").hidden = true; $("rangeBtn").setAttribute("aria-expanded", "false"); render();
+  const clamp = (d) => (d < S.meta.first_date ? S.meta.first_date : d > S.lastFull ? S.lastFull : d);
+  setPeriod(null, customPeriod(clamp(a), clamp(b))); closePops(); render();
 }
 
 
@@ -948,10 +1020,15 @@ async function init() {
   $("period").addEventListener("change", (e) => { if (e.target.value !== "custom") { setPeriod(e.target.value); render(); } });
   $("prev").addEventListener("click", () => stepPeriod(-1));
   $("next").addEventListener("click", () => stepPeriod(1));
-  for (const id of ["from", "to"]) { $(id).min = meta.first_date; $(id).max = lastFull; $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") applyRange(); }); }
-  $("applyRange").addEventListener("click", applyRange);
-  $("rangeBtn").addEventListener("click", (e) => { e.stopPropagation(); const pop = $("rangePop"); pop.hidden = !pop.hidden; $("rangeBtn").setAttribute("aria-expanded", String(!pop.hidden)); if (!pop.hidden) $("from").focus(); });
-  document.addEventListener("click", (e) => { if (!e.target.closest(".range")) { $("rangePop").hidden = true; $("rangeBtn").setAttribute("aria-expanded", "false"); } });
+  for (const [id, go] of [["from", applyRange], ["to", applyRange], ["day", applyDay]]) { $(id).min = meta.first_date; $(id).max = lastFull; $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") go(); }); }
+  $("applyRange").addEventListener("click", () => applyRange());
+  $("applyDay").addEventListener("click", applyDay);
+  for (const [k, first] of [["range", "from"], ["day", "day"]]) $(k + "Btn").addEventListener("click", () => {
+    const open = $(k + "Pop").hidden; closePops();
+    if (open) { $(k + "Pop").hidden = false; $(k + "Btn").setAttribute("aria-expanded", "true"); $(first).focus(); }
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".range")) closePops(); });
+  $("allBtn").addEventListener("click", () => { S.border = null; render(); });
   $("cur").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { S.cur = b.dataset.c; render(); } });
   $("download").addEventListener("click", download);
   $("lblBtn").addEventListener("click", () => { S.labels = S.labels === false; render(); });

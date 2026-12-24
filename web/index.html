@@ -37,9 +37,10 @@
       <select id="period" aria-label="Period"></select>
       <button class="icon" id="next" aria-label="Next period">›</button>
     </div>
+    <div class="dates">
     <div class="range">
-      <button class="cal" id="rangeBtn" aria-expanded="false" aria-controls="rangePop" title="Choose custom dates">
-        <span>Custom</span>
+      <button class="cal" id="rangeBtn" aria-expanded="false" aria-controls="rangePop" title="Choose a start and an end date">
+        <span>Custom interval</span>
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.6M10.5 1.8v2.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
       </button>
       <div class="pop" id="rangePop" hidden>
@@ -47,6 +48,17 @@
         <label>To <input type="date" id="to"></label>
         <button class="apply" id="applyRange">Apply</button>
       </div>
+    </div>
+    <div class="range">
+      <button class="cal" id="dayBtn" aria-expanded="false" aria-controls="dayPop" title="Choose one day">
+        <span>Single day</span>
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.8v2.6M10.5 1.8v2.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </button>
+      <div class="pop one" id="dayPop" hidden>
+        <label>Day <input type="date" id="day"></label>
+        <button class="apply" id="applyDay">Apply</button>
+      </div>
+    </div>
     </div>
   </div>
   <button class="dl" id="download" title="Download the selected region and period as an Excel file">
@@ -63,10 +75,12 @@
       <div class="head row"><div><h2 id="t-mix">Generation mix</h2><p class="hint" id="h-mix"></p></div><span class="zslot"></span></div>
       <div class="chart" id="mix" style="height:250px"></div>
     </article>
+    <p class="srcs" id="s-mix"></p>
     <article class="card" id="c-daily">
       <div class="head row"><div><h2 id="t-daily">Daily generation mix</h2><p class="hint" id="h-daily"></p></div><span class="zslot"></span></div>
       <div class="chart" id="daily" style="height:330px"></div>
     </article>
+    <p class="srcs" id="s-daily"></p>
   </div>
   <div class="col wide">
     <article class="card" id="c-map">
@@ -74,13 +88,15 @@
         <button class="back" id="back" hidden>← Europe</button></div>
       <div class="chart" id="map" style="height:520px"></div>
     </article>
+    <p class="srcs" id="s-map"></p>
     <article class="card" id="c-flows">
       <div class="head row"><div><h2 id="t-flows">Imports and exports by border</h2><p class="hint" id="h-flows"></p></div>
-        <div class="tools"><button class="chip" id="lblBtn" aria-pressed="true" hidden title="Show or hide the daily price labels">Labels</button></div></div>
+        <div class="tools"><button class="chip" id="allBtn" hidden title="Show all borders again">All borders</button><button class="chip" id="lblBtn" aria-pressed="true" hidden title="Show or hide the daily price labels">Labels</button></div></div>
       <div class="fsum" id="fsum"></div>
       <div class="chart" id="flows" style="height:240px"></div>
       <div class="cmp" id="cmp"></div>
     </article>
+    <p class="srcs" id="s-flows"></p>
   </div>
   <div class="col">
     <article class="card" id="c-price">
@@ -89,10 +105,12 @@
         </div></div>
       <div class="chart" id="price" style="height:262px"></div>
     </article>
+    <p class="srcs" id="s-price"></p>
     <article class="card" id="c-wx">
       <h2 id="t-wx">Weather</h2>
       <div class="chart" id="wx" style="height:330px"></div>
     </article>
+    <p class="srcs" id="s-wx"></p>
   </div>
 </main>
 

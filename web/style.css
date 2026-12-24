@@ -204,7 +204,6 @@ svg.flag { display: inline-block; vertical-align: -2px; margin-left: 4px; flex: 
 .chip { border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 3px 10px; height: 28px; font-size: 12px; font-weight: 500; color: var(--ink2); cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .chip[hidden] { display: none; }
-@media (max-width: 760px) { .range .cal span { display: none; } }
 .cmp tfoot th, .cmp tfoot td { font-weight: 600; border-top: 1px solid var(--line); }
 
 .foot { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px 24px; flex-wrap: wrap; }
@@ -212,6 +211,14 @@ svg.flag { display: inline-block; vertical-align: -2px; margin-left: 4px; flex: 
 .foot .ico { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; color: var(--ink2); }
 .foot .ico:hover { color: var(--ink); background: var(--line2); }
 .zslot:empty { display: none; }
+/* sources under each card, outside its frame */
+.srcs { margin: -10px 4px 0; font-size: 11px; line-height: 1.5; color: var(--ink2); }
+.srcs:empty { display: none; }
+.srcs a { color: inherit; text-underline-offset: 2px; }
+.srcs a:hover { color: var(--ink); }
+.dates { display: inline-flex; gap: 8px; }
+@media (max-width: 1580px) { .range .cal svg { display: none; } .seg button { padding: 6px 7px; } }
+.pop.one { width: 180px; grid-template-columns: 1fr; }
 .zslot select { max-width: 150px; }
 .head.row { flex-wrap: wrap; }
 .head.row > div:first-child { flex: 1 1 140px; min-width: 0; }
