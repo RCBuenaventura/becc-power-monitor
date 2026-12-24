@@ -2,9 +2,7 @@
   <img src="docs/img/logos.png" alt="Bayes Business School and Bayes Energy &amp; Commodities Club" width="560">
 </p>
 
-# BECC Power Monitor
-
-**[Open the dashboard](https://rcbuenaventura.github.io/becc-power-monitor/)**
+# [BECC Power Monitor](https://rcbuenaventura.github.io/becc-power-monitor/)
 
 This website tracks power markets in 17 European countries. It was built for the Power Markets team of the Bayes Energy & Commodities Club and downloads new data once a day.
 
