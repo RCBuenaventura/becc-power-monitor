@@ -18,6 +18,10 @@ from .sources import elexon, energy_charts, entsoe_optional, fx, redata, weather
 
 log = logging.getLogger(__name__)
 
+# REE revises its first daily estimates (wind, solar, cogeneration) after publishing them, so every
+# run fetches at least this many days again and the revised values replace the stored ones.
+REDATA_LOOKBACK_DAYS = 35
+
 
 def _step(status: dict, name: str, fn):
     try:
@@ -71,13 +75,14 @@ def update(start: str, end: str, only: set[str] | None = None) -> dict:
         _step(status, "load/gb", lambda: store.write(elexon.demand(start, end), "load", "gb"))
 
     if want("redata") and markets().get("iberia", {}).get("redata"):
+        ree_start = f"{min(pd.Timestamp(start), pd.Timestamp(end) - pd.Timedelta(days=REDATA_LOOKBACK_DAYS)):%Y-%m-%d}"
         _step(status, "redata/generation_es", lambda: store.write(
-            redata.daily_to_mw(redata.fetch("generation", start, end)), "redata_generation", "es"))
+            redata.daily_to_mw(redata.fetch("generation", ree_start, end)), "redata_generation", "es"))
         _step(status, "redata/demand_es", lambda: store.write(
-            redata.daily_to_mw(redata.fetch("demand", start, end)), "redata_demand", "es"))
+            redata.daily_to_mw(redata.fetch("demand", ree_start, end)), "redata_demand", "es"))
         for b in ("FR", "PT", "MA", "AD"):
             _step(status, f"redata/exchanges_{b}", lambda b=b: store.write(
-                redata.daily_to_mw(redata.fetch(f"exch_{b}", start, end)), "redata_exchanges", b))
+                redata.daily_to_mw(redata.fetch(f"exch_{b}", ree_start, end)), "redata_exchanges", b))
 
     if want("weather"):
         for key, m in markets().items():

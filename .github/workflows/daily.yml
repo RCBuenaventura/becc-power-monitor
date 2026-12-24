@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       start:
-        description: "Backfill start (YYYY-MM-DD), empty = last 5 days"
+        description: "Backfill start (YYYY-MM-DD), empty = last 5 days (35 for REE)"
         required: false
       end:
         description: "Backfill end (YYYY-MM-DD), empty = today"

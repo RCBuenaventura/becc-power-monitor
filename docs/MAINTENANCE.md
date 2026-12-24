@@ -10,7 +10,7 @@ What it does, without anyone touching it:
 
 | When | What | Where |
 |---|---|---|
-| Every day, 13:37 UTC | Fetches prices, generation, demand, cross-border flows and temperatures; commits them to `data/` | GitHub Actions `daily.yml` |
+| Every day, 13:37 UTC | Fetches prices, generation, demand, cross-border flows and temperatures; commits them to `data/`. Last 5 days, or 35 for Red Eléctrica, which revises its first figures | GitHub Actions `daily.yml` |
 | Every day, after the fetch | Rebuilds the web app: region and period selectors, generation mix, daily generation, interconnection map, import/export, day-ahead price vs the two previous years, weather, .xlsx export | GitHub Pages |
 | 1st and 16th of each month | Builds the **report pack** for the half-month just closed: figures, `tables.xlsx` and a Word skeleton per market | Release `pack-YYYY-MM-DD_YYYY-MM-DD` |
 

@@ -851,7 +851,7 @@ function setRegion(k, keepZone) {
   if (!keepZone || !zones.includes(S.zone)) S.zone = zones[0] || region().zones[0];
 }
 function setPeriod(id, custom) {
-  S.period = custom || periodById(id) || S.periods.find((p) => p.complete) || S.periods[0];
+  S.period = custom || periodById(id) || S.periods[0];  // default: the running period, up to today
   const sel = $("period"), opt = sel.querySelector('option[value="custom"]');
   if (S.period.custom) {
     const o = opt || sel.insertBefore(document.createElement("option"), sel.firstChild); o.value = "custom"; o.textContent = S.period.label;
