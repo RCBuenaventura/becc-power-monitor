@@ -46,7 +46,7 @@ def all_bzn() -> list[str]:
 
 
 def manual_inputs() -> pd.DataFrame:
-    """Weekly figures entered by hand (TTF, EUA, forwards) from Bloomberg/ICE/OMIP."""
+    """Weekly figures entered by hand (TTF, EUA, forwards) from ICE/OMIP."""
     path = CONFIG_DIR / "manual_inputs.csv"
     if not path.exists():
         return pd.DataFrame(columns=["date", "series", "value", "unit", "source", "entered_by"])

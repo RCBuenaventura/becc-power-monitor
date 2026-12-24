@@ -207,7 +207,7 @@ def build(market: str, period: Period) -> Path:
     mi = latest_manual(period)
     if not mi.empty:
         table(doc, mi, "Table 2. Forwards, fuels and carbon (latest manual inputs)", {"value": "{:,.2f}"})
-    prompt(doc, "Observations only. Add forward curve moves (front month, quarter, cal) from Bloomberg/OMIP/EEX and "
+    prompt(doc, "Observations only. Add forward curve moves (front month, quarter, cal) from OMIP/EEX and "
                 "options OI if available. Explain a large move in 1-2 sentences max; analysis goes in Part 5.")
 
     # Part 2 - Supply

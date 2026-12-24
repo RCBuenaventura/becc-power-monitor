@@ -26,8 +26,8 @@ If a source changes its API, the daily run keeps going and the failure shows in 
   `INTFR, INTIFA2, INTELEC, INTNED, INTNEM, INTNSL, INTVKL, INTIRL, INTEW, INTGRNL` (+ = import)
 * `datasets/MID?from=…Z&to=…Z` Market Index Data (GBP/MWh, providers APXMIDP and N2EXMIDP)
 * `demand/outturn?settlementDateFrom=…&settlementDateTo=…` INDO and ITSDO (MW)
-* **Caveat:** MID is a short-term index, not the GB day-ahead auction. Use Bloomberg for the N2EX/EPEX
-  day-ahead auction when quoting "GB day-ahead".
+* **Caveat:** MID is a short-term index, not the GB day-ahead auction. Do not quote it as
+  "GB day-ahead".
 
 ## Open-Meteo
 * Archive `https://archive-api.open-meteo.com/v1/archive` (ERA5-based, lags a few days) topped up with
@@ -47,4 +47,4 @@ If a source changes its API, the daily run keeps going and the failure shows in 
 `config/manual_inputs.csv`, one row per figure: `date,series,value,unit,source,entered_by`.
 Suggested series names: `TTF_M1`, `NBP_M1`, `MIBGAS_PVB_DA`, `EUA_DEC26`, `UKA_DEC26`, `API2_M1`,
 `OMIP_ES_Q1-27`, `EEX_DE_CAL-27`, `EEX_FR_Q1-27`, `NASDAQ_NORDIC_SYS_Q1-27`, `EURGBP`.
-Enter Friday settlements once a week; quote the source exactly (Bloomberg ticker or web page).
+Enter Friday settlements once a week; quote the source exactly (web page and contract).

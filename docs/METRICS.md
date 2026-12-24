@@ -19,7 +19,7 @@ changes can be compared. The pack computes everything marked (auto); the analyst
 
 ## Part 1. Data (every market)
 * Day-ahead base, peak, min, max, change (auto)
-* Front-month, front-quarter and Cal forwards: settlement and 2-week change (manual: Bloomberg/EEX/OMIP/Nasdaq)
+* Front-month, front-quarter and Cal forwards: settlement and 2-week change (manual: EEX/OMIP/Nasdaq)
 * Fuels and carbon: TTF (or NBP/MIBGAS), EUA (UKA for GB), API2 coal (manual)
 * Positioning: EEX/Nasdaq open interest where available (manual; no COT exists for European power)
 

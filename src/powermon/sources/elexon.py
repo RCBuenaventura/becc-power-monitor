@@ -8,7 +8,7 @@ Endpoints used (checked Dec 2026):
     /demand/outturn?settlementDateFrom=...&settlementDateTo=...   INDO / ITSDO demand, MW
 
 Note: MID is a short-term traded index, not the GB day-ahead auction price. The GB day-ahead
-auction (EPEX/N2EX hourly) is not available through a free API: check it on Bloomberg.
+auction (EPEX/N2EX hourly) is not available through a free API.
 """
 from __future__ import annotations
 

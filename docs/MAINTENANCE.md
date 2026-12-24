@@ -28,7 +28,7 @@ reports repo (`becc-power-reports`).
 | GB: generation by fuel, interconnector flows, demand, MID price | Elexon Insights (BMRS) | GB |
 | Temperature, precipitation, 10 m wind (population-weighted) | Open-Meteo archive | all |
 | EUR/GBP | ECB Data Portal | GB conversion |
-| Forwards, TTF, EUA, coal | **manual** (`config/manual_inputs.csv`, from Bloomberg/ICE/OMIP/EEX) | all |
+| Forwards, TTF, EUA, coal | **manual** (`config/manual_inputs.csv`, from ICE/OMIP/EEX) | all |
 
 Optional: an ENTSO-E token (`ENTSOE_API_KEY` secret) adds day-ahead NTCs and hydro reservoir levels.
 Details, endpoints and licences: [`docs/DATA_SOURCES.md`](DATA_SOURCES.md).
