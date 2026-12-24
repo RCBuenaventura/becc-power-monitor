@@ -1,4 +1,6 @@
-<img src="docs/img/logos.png" alt="Bayes Business School and Bayes Energy &amp; Commodities Club" width="560">
+<p align="center">
+  <img src="docs/img/logos.png" alt="Bayes Business School and Bayes Energy &amp; Commodities Club" width="560">
+</p>
 
 # BECC Power Monitor
 
@@ -24,7 +26,7 @@ To use a chart in a report, copy it as an image from its top right corner. *Down
 ## Before quoting a number
 
 * All values are daily averages or totals in Central European time. Hourly peaks do not show.
-* The price for Great Britain is Elexon's market index. The day-ahead auction price has no free source.
+* The price for Great Britain is Elexon's Market Index Price, based on short-term trades close to delivery. It is not the day-ahead auction price, so do not quote it as one.
 * "Gas" includes cogeneration, so for Spain it is higher than Red Eléctrica's "Combined cycle".
 * Red Eléctrica corrects its first figures. Each update downloads its last 35 days again.
 * "FB" in the border table marks a flow-based border. It has no fixed capacity, so the table leaves utilisation out.
