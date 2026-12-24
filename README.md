@@ -2,7 +2,7 @@
 
 # BECC Power Monitor
 
-This website tracks power markets in 17 European countries. We built it for the Power Markets team of the Bayes Energy & Commodities Club, and it downloads new data once a day.
+This website tracks power markets in 17 European countries. It was built for the Power Markets team of the Bayes Energy & Commodities Club and downloads new data once a day.
 
 Start on the Europe map, which has the average day-ahead price in each country. Click a country to open its page:
 
@@ -13,21 +13,21 @@ Start on the Europe map, which has the average day-ahead price in each country. 
 
 ## Using it
 
-Choose a half-month from the date list, or set your own dates with *Custom interval* or *Single day*.
+Choose a half-month from the date list, or set other dates with *Custom interval* or *Single day*.
 
 Click a border, a technology or a country in a chart legend to focus on it. A second click brings the rest back.
 
-You can check our numbers against the original data: the links under each chart open the source for the country you are viewing. Some sources only show a full month or a single day.
+To check a number against the original data, use the links under each chart. They open the source for the selected country. Some sources only show a full month or a single day.
 
-To use a chart in a report, copy it as an image from its top right corner. *Download .xlsx* gives you the numbers.
+To use a chart in a report, copy it as an image from its top right corner. *Download .xlsx* saves the numbers.
 
-## Before you quote a number
+## Before quoting a number
 
-* We use daily averages and totals in Central European time, so you won't see hourly peaks.
-* For Great Britain we use Elexon's market index. The day-ahead auction price has no free source.
-* Our "Gas" figure includes cogeneration, so for Spain it is higher than Red Eléctrica's "Combined cycle".
-* Red Eléctrica corrects its first figures. We download its last 35 days again on each update.
-* "FB" in the border table marks a flow-based border. It has no fixed capacity, so we leave utilisation out.
+* All values are daily averages or totals in Central European time. Hourly peaks do not show.
+* The price for Great Britain is Elexon's market index. The day-ahead auction price has no free source.
+* "Gas" includes cogeneration, so for Spain it is higher than Red Eléctrica's "Combined cycle".
+* Red Eléctrica corrects its first figures. Each update downloads its last 35 days again.
+* "FB" in the border table marks a flow-based border. It has no fixed capacity, so the table leaves utilisation out.
 
 ## Documentation
 
