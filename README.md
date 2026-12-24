@@ -1,3 +1,12 @@
+<p>
+  <img src="web/img/crest.png" alt="Bayes Business School crest" height="64">
+  &nbsp;&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="web/img/becc-dark.png">
+    <img src="web/img/becc.png" alt="Bayes Energy &amp; Commodities Club" height="64">
+  </picture>
+</p>
+
 # BECC Power Monitor
 
 A website with European power market data, updated every day.
