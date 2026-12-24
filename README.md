@@ -1,42 +1,36 @@
-<p>
-  <img src="web/img/crest.png" alt="Bayes Business School crest" height="64">
-  &nbsp;&nbsp;
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="web/img/becc-dark.png">
-    <img src="web/img/becc.png" alt="Bayes Energy &amp; Commodities Club" height="64">
-  </picture>
-</p>
+<img src="docs/img/logos.png" alt="Bayes Business School and Bayes Energy &amp; Commodities Club" width="560">
 
 # BECC Power Monitor
 
-A website with European power market data, updated every day.
-Made for the Bayes Energy & Commodities Club, Power Markets team.
+This website tracks power markets in 17 European countries. We built it for the Power Markets team of the Bayes Energy & Commodities Club, and it downloads new data once a day.
 
-## What you see
+Start on the Europe map, which has the average day-ahead price in each country. Click a country to open its page:
 
-| Section | What it shows |
-|---|---|
-| Key figures | Price, demand, renewable share, net imports and temperature, compared with the previous period and last year |
-| Generation mix | Share of each technology, for the period and day by day |
-| Map | Europe: average price per country. One country: flows with its neighbours and how full each connection is |
-| Imports and exports by border | Daily flows with each neighbour, with a summary table. In the Europe view: daily prices by country |
-| Day-ahead price | Daily price against the two previous years |
-| Weather | Temperature, rain and wind against the two previous years |
+* Generation by technology, for the whole period and by day
+* Imports and exports with each neighbour, and how much of each connection was in use
+* Day-ahead prices, next to the same dates in the two previous years
+* Temperature, rain and wind, with the same comparison
 
-## How to use it
+## Using it
 
-1. **Pick a region** at the top, or click a country on the map.
-2. **Pick the dates**: a half-month from the list, a *Custom interval* or a *Single day*.
-3. **Click a legend item or a bar** to focus on it. Click again to go back.
-4. **Check the data** with the source links under each chart. They open the original data for the same country and dates (some by month or by day).
-5. **Take it with you**: copy or expand any chart with its corner buttons, or press *Download .xlsx*.
+Choose a half-month from the date list, or set your own dates with *Custom interval* or *Single day*.
 
-## Good to know
+Click a border, a technology or a country in a chart legend to focus on it. A second click brings the rest back.
 
-* Days follow Central European time. Values are daily averages or totals, so hourly peaks are not visible.
-* The Great Britain price is a short-term market index, not the day-ahead auction.
-* **FB** in the border table means the border has no fixed capacity, so no utilisation is shown.
+You can check our numbers against the original data: the links under each chart open the source for the country you are viewing. Some sources only show a full month or a single day.
 
-More detail: [data sources](docs/DATA_SOURCES.md) · [metrics](docs/METRICS.md) · [maintenance and setup](docs/MAINTENANCE.md)
+To use a chart in a report, copy it as an image from its top right corner. *Download .xlsx* gives you the numbers.
 
-Data: Energy-Charts.info (CC BY 4.0), Red Eléctrica de España, Elexon, ENTSO-E, Ember (CC BY 4.0), Open-Meteo (CC BY 4.0), ECB.
+## Before you quote a number
+
+* We use daily averages and totals in Central European time, so you won't see hourly peaks.
+* For Great Britain we use Elexon's market index. The day-ahead auction price has no free source.
+* Our "Gas" figure includes cogeneration, so for Spain it is higher than Red Eléctrica's "Combined cycle".
+* Red Eléctrica corrects its first figures. We download its last 35 days again on each update.
+* "FB" in the border table marks a flow-based border. It has no fixed capacity, so we leave utilisation out.
+
+## Documentation
+
+[Data sources](docs/DATA_SOURCES.md), [metrics](docs/METRICS.md) and [setup and maintenance](docs/MAINTENANCE.md).
+
+Data from Energy-Charts.info (CC BY 4.0), Red Eléctrica, Elexon, ENTSO-E, Ember (CC BY 4.0), Open-Meteo (CC BY 4.0) and the ECB.
