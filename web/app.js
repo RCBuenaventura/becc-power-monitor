@@ -113,6 +113,9 @@ const rname = () => { const r = region(), z = zsel(); return r.countries.length 
 /** Colours for highlighted markets: crest red first, then the categorical slots (red slot left out). */
 const pick = (i) => [tok().red, ...S.meta.slots.slice(0, 7)][i];
 
+/** GB has no open day-ahead source: its price is Elexon's market index, and the views that show it say so. */
+const isGB = () => region().countries.length === 1 && region().countries[0] === "GB";
+const GB_NOTE = "GB: Elexon market index, not a day-ahead price";
 /** Price shown for the selected region: demand-weighted average for Europe, Iberia and the Nordics,
     the market's own zone otherwise (GB in £ or €). */
 function priceSel() {
@@ -237,7 +240,7 @@ function renderKpis({ dates, ly, pdates, gen }) {
   const demP = mean(take(L, pdates)), resP = share(genFor(pdates), pdates);
   const impP = S.region === "europe" ? extNet(pdates) : netOver(borderSeries(pdates), pdates);
   const items = [
-    { l: `Day-ahead base · ${ps.label}`, v: fmt(price, 1), u: ps.unit, d: [`${delta(price, priceP)} vs prev.`, `${delta(price, priceL)} YoY`] },
+    { l: isGB() ? "Market index price · GB" : `Day-ahead base · ${ps.label}`, v: fmt(price, 1), u: ps.unit, d: [`${delta(price, priceP)} vs prev.`, `${delta(price, priceL)} YoY`] },
     { l: "Demand", v: fmt(dem == null ? null : dem / 24, 1), u: "GW avg", d: [`${delta(dem, demP)} vs prev.`, `${delta(dem, demL)} YoY`] },
     { l: "Renewable share of generation", v: fmt(res, 1), u: "%", d: [`${delta(res, resP, "pp")} vs prev.`, `${delta(res, resL, "pp")} YoY`] },
     (() => { const sg = imp != null && imp < 0 ? -1 : 1, who = sg > 0 ? "Net importer" : "Net exporter", f = (x) => (x == null ? null : sg * gw(x));
@@ -411,9 +414,9 @@ function renderMap({ t, dates, p }) {
   const zonal = new Set(isEu ? [] : region().countries.filter((c) => S.meta.countries[c].zones.length > 1));
   for (const c of zonal) for (const z of S.meta.countries[c].zones) prices[z] = mean(take(S.D.price[z] || [], dates));
   const plain = p.label.replace(" · in progress", "");
-  $("t-map").innerHTML = isEu ? "Mean day-ahead price by market" : `Interconnections · ${rname()}`;
-  $("h-map").textContent = isEu ? `Mean day-ahead price ${plain}, €/MWh`
-    : `Mean flow ${plain} · arrow = direction, filled share = mean utilisation of the interconnection · pills = mean price, €/MWh`;
+  $("t-map").innerHTML = isEu ? "Mean price by market" : `Interconnections · ${rname()}`;
+  $("h-map").textContent = isEu ? `Mean day-ahead price ${plain}, €/MWh · * ${GB_NOTE}`
+    : `Mean flow ${plain} · arrow = direction, filled share = mean utilisation of the interconnection · pills = mean price, €/MWh (* ${GB_NOTE})`;
   $("back").hidden = isEu;
   if (!Object.values(prices).some((v) => v != null) && !Object.keys(S.D.flows).length) return empty("map");
   const c = chart("map");
@@ -517,7 +520,7 @@ function renderMap({ t, dates, p }) {
         const cc = featCountry(q.name);
         if (!cc) return cname(q.name);
         const isZone = q.name !== cc && q.name !== "LU", key = zonal.has(cc) && isZone ? q.name : cc;
-        const zs = S.meta.countries[cc].zones, sub = isZone && zonal.has(cc) ? `zone ${q.name}` : zs.length > 1 ? `average of ${zs.join(", ")}` : zs[0];
+        const zs = S.meta.countries[cc].zones, sub = isZone && zonal.has(cc) ? `zone ${q.name}` : zs.length > 1 ? `average of ${zs.join(", ")}` : cc === "GB" ? "market index" : zs[0];
         return `<b>${cname(cc)}</b> · ${sub}<br>${prices[key] == null ? "no price" : fmt(prices[key], 1) + " €/MWh"}${viewOf(cc) !== S.region ? "<br><span style='color:" + t.ink2 + "'>click to open</span>" : ""}`;
       } },
     geo: { map: "europe", roam: false, aspectScale: 1, boundingCoords: frameFor(lines, W, H), top: 4, bottom: 4, left: 4, right: 4,
@@ -526,7 +529,7 @@ function renderMap({ t, dates, p }) {
     series: [
       { type: "custom", coordinateSystem: "geo", zlevel: 4, data: arrowData, renderItem: (params, api) => arrowShape(api, t) },
       { type: "scatter", coordinateSystem: "geo", zlevel: 3, symbolSize: 1, itemStyle: { color: "transparent" }, data: pills,
-        label: { show: true, position: "inside", color: t.ink, formatter: (q) => `{c|${q.name}} {v|${fmt(prices[q.name], 0)}}`,
+        label: { show: true, position: "inside", color: t.ink, formatter: (q) => `{c|${q.name}${q.name === "GB" ? "*" : ""}} {v|${fmt(prices[q.name], 0)}}`,
           backgroundColor: t.card, borderColor: t.line, borderWidth: 0.5, borderRadius: 4, padding: [3, 6],
           rich: { c: { fontSize: 10, color: t.ink2, fontWeight: 500 }, v: { fontSize: isEu ? 13 : 11, fontWeight: 600, color: t.ink } } } },
     ],
@@ -538,11 +541,11 @@ function renderMap({ t, dates, p }) {
 /** Europe view: daily price of every country (mean of its zones). Click markets in the legend or
     on the chart to highlight them (up to 8) with daily labels; with two or more a table compares them. */
 function renderMarketPrices({ t, dates, labels, pdates }) {
-  $("t-flows").textContent = "Daily day-ahead price by market (€/MWh)";
+  $("t-flows").textContent = "Daily price by market (€/MWh)";
   $("fsum").innerHTML = "";
   const cs = Object.keys(S.meta.countries).filter((c) => has(take(S.D.cprice[c] || [], dates)));
   S.mk = (S.mk || []).filter((c) => cs.includes(c));
-  $("h-flows").textContent = "";
+  $("h-flows").textContent = `Day-ahead prices${!S.mk.length || S.mk.includes("GB") ? ` · ${GB_NOTE}` : ""}`;
   if (!cs.length) { $("cmp").innerHTML = ""; return empty("flows"); }
   const col = (c) => (S.mk.includes(c) ? pick(S.mk.indexOf(c)) : t.ink3);
   const showLab = S.labels !== false && dates.length <= 62;
@@ -577,7 +580,7 @@ function compareTable(dates, pdates) {
     const sd = ok.length > 1 ? Math.sqrt(ok.reduce((a, x) => a + (x - m) ** 2, 0) / (ok.length - 1)) : null;
     const iMin = v.indexOf(Math.min(...ok)), iMax = v.indexOf(Math.max(...ok));
     const zs = S.meta.countries[cc].zones;
-    return `<tr><th scope="row"><i style="background:${pick(S.mk.indexOf(cc))}"></i>${cname(cc)} ${flag(cc)}<small>${zs.length > 1 ? "avg " + zs.join(", ") : zs[0]}</small></th>
+    return `<tr><th scope="row"><i style="background:${pick(S.mk.indexOf(cc))}"></i>${cname(cc)} ${flag(cc)}<small>${zs.length > 1 ? "avg " + zs.join(", ") : cc === "GB" ? "market index" : zs[0]}</small></th>
       <td>${fmt(m, 1)}</td><td>${fmt(Math.min(...ok), 1)}<small>${dayLabel(dates[iMin])}</small></td><td>${fmt(Math.max(...ok), 1)}<small>${dayLabel(dates[iMax])}</small></td>
       <td>${fmt(sd, 1)}</td><td>${delta(m, pm)}</td><td>${cc === ref ? "–" : (m - refMean >= 0 ? "+" : "") + fmt(m - refMean, 1)}</td></tr>`;
   }).join("");
@@ -677,10 +680,11 @@ function flowSummary(bs, name) {
     .map(([l, v, d]) => `<div><span class="l">${l}</span><span class="v">${v}</span><span class="d">${d}</span></div>`).join("");
 }
 function renderPrice({ t, dates, ly, ly2, labels, p }) {
-  const ps = priceSel(), P = ps.arr, unit = ps.unit, isGB = ps.label === "GB";
-  $("cur").hidden = !isGB || !(S.D.price_gbp && S.D.price_gbp.GB);
+  const ps = priceSel(), P = ps.arr, unit = ps.unit;
+  $("cur").hidden = !isGB() || !(S.D.price_gbp && S.D.price_gbp.GB);
   for (const b of $("cur").children) b.setAttribute("aria-pressed", String(b.dataset.c === S.cur));
-  $("h-price").textContent = ""; $("t-price").innerHTML = `Day-ahead price (${unit}) · ${rname()}`;
+  $("t-price").innerHTML = `${isGB() ? "Market index price" : "Day-ahead price"} (${unit}) · ${rname()}`;
+  $("h-price").textContent = isGB() ? "Short-term trades close to delivery, not the day-ahead auction" : region().countries.includes("GB") ? `Demand-weighted average · ${GB_NOTE}` : "";
   const cur = take(P, dates), a = take(P, ly), b = take(P, ly2);
   if (!has(cur) && !has(a)) return empty("price");
   const y = +p.start.slice(0, 4);
@@ -782,6 +786,12 @@ function renderSources({ p, dates }) {
   put("map", eu ? [...map, ...price(["GB"])] : [...flows, ...map]);
   put("flows", eu ? price(R) : flows);
   put("price", price(R, R.length === 1 && S.cur === "GBP"));
+  // the auction prices cannot be republished here, so GB links to the exchanges on the last day shown
+  const eve = ymd(new Date(parse(p.end).getTime() - 864e5)), daa = [
+    ["EPEX SPOT", "epex-spot", `https://www.epexspot.com/en/market-results?market_area=GB&auction=GB&trading_date=${eve}&delivery_date=${p.end}&underlying_year=&modality=Auction&sub_modality=DayAhead&technology=&data_mode=table&period=&production_period=`],
+    ["Nord Pool N2EX", "nord-pool", `https://data.nordpoolgroup.com/auction/n2ex/prices?deliveryDate=${p.end}&currency=GBP&aggregation=DeliveryPeriod&deliveryAreas=UK`]];
+  $("gbDaa").hidden = !isGB();
+  $("gbDaa").innerHTML = `<span>GB day-ahead auction, ${last}:</span>` + daa.map(([n, f, u]) => `<a href="${u.replace(/&/g, "&amp;")}" target="_blank" rel="noopener" title="${n}: GB day-ahead prices"><img src="img/${f}.png" alt="${n}"></a>`).join("");
   put("wx", ["Open-Meteo: " + wx.join(" ")]);
 }
 
@@ -797,7 +807,7 @@ function download() {
   // prices
   const zones = r.zones.filter((z) => S.D.price[z]), gbp = zones.includes("GB") && S.D.price_gbp && S.D.price_gbp.GB;
   const ps = priceSel(), P = ps.arr, u = ps.unit, y0 = +p.start.slice(0, 4), wtd = ps.label === "demand-weighted";
-  sheet("Prices", [["Date", ...zones.map((z) => `${z} (€/MWh)`), ...(gbp ? ["GB (£/MWh)"] : []), ...(wtd ? [`${ps.key} (€/MWh)`] : []),
+  sheet("Prices", [["Date", ...zones.map((z) => `${z}${z === "GB" ? " market index" : ""} (€/MWh)`), ...(gbp ? ["GB market index (£/MWh)"] : []), ...(wtd ? [`${ps.key} (€/MWh)`] : []),
       `${ps.key} ${y0 - 1} same day (${u})`, `${ps.key} ${y0 - 2} same day (${u})`],
     ...dates.map((d, i) => [D(d), ...zones.map((z) => take(S.D.price[z], [d])[0]), ...(gbp ? [take(S.D.price_gbp.GB, [d])[0]] : []), ...(wtd ? [take(P, [d])[0]] : []),
       take(P, [ly[i]])[0], take(P, [ly2[i]])[0]])],

@@ -6,7 +6,7 @@
 
 This website tracks power markets in 17 European countries. It was built for the Power Markets team of the Bayes Energy & Commodities Club and downloads new data once a day.
 
-Start on the Europe map, which has the average day-ahead price in each country. Click a country to open its page:
+Start on the Europe map, which has the average price in each country. Click a country to open its page:
 
 * Generation by technology, for the whole period and by day
 * Imports and exports with each neighbour, and how much of each connection was in use
@@ -26,7 +26,7 @@ To use a chart in a report, copy it as an image from its top right corner. *Down
 ## Before quoting a number
 
 * All values are daily averages or totals in Central European time. Hourly peaks do not show.
-* The price for Great Britain is Elexon's Market Index Price, based on short-term trades close to delivery. It is not the day-ahead auction price, so do not quote it as one.
+* The price for Great Britain is Elexon's Market Index Price, based on short-term trades close to delivery. It is not the day-ahead auction price, so do not quote it as one. The GB page links to the auction results on EPEX SPOT and Nord Pool.
 * "Gas" includes cogeneration, so for Spain it is higher than Red Eléctrica's "Combined cycle".
 * Red Eléctrica corrects its first figures. Each update downloads its last 35 days again.
 * "FB" in the border table marks a flow-based border. It has no fixed capacity, so the table leaves utilisation out.

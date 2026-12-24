@@ -218,6 +218,11 @@ svg.flag { display: inline-block; vertical-align: -2px; margin-left: 4px; flex: 
 .srcs a:hover { color: var(--ink); }
 .dates { display: inline-flex; gap: 8px; }
 @media (max-width: 1580px) { .range .cal svg { display: none; } .seg button { padding: 6px 7px; } }
+.ext { margin: -6px 4px 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; font-size: 11px; color: var(--ink2); }
+.ext[hidden] { display: none; }
+.ext a { display: inline-flex; align-items: center; height: 32px; padding: 0 10px; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+.ext a:hover { border-color: var(--ink3); }
+.ext img { height: 16px; width: auto; display: block; }
 .pop.one { width: 180px; grid-template-columns: 1fr; }
 .zslot select { max-width: 150px; }
 .head.row { flex-wrap: wrap; }

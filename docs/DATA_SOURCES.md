@@ -27,7 +27,8 @@ If a source changes its API, the daily run keeps going and the failure shows in 
 * `datasets/MID?from=…Z&to=…Z` Market Index Data (GBP/MWh, providers APXMIDP and N2EXMIDP)
 * `demand/outturn?settlementDateFrom=…&settlementDateTo=…` INDO and ITSDO (MW)
 * **Caveat:** MID is a short-term index, not the GB day-ahead auction. Do not quote it as
-  "GB day-ahead".
+  "GB day-ahead". EPEX SPOT and Nord Pool publish the auction prices, but their terms do not allow
+  republishing them without written consent, so the GB page only links to them.
 
 ## Open-Meteo
 * Archive `https://archive-api.open-meteo.com/v1/archive` (ERA5-based, lags a few days) topped up with
