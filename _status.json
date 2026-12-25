@@ -1,0 +1,457 @@
+{
+  "updated_utc": "2026-12-25T20:05:12+00:00",
+  "window": [
+    "2026-12-20",
+    "2026-12-25"
+  ],
+  "steps": {
+    "price_da/AT": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=AT&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/BE": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=BE&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/CH": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=CH&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/DE-LU": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=DE-LU&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/DK1": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=DK1&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/DK2": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=DK2&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/EE": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=EE&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/ES": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=ES&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/FI": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=FI&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/FR": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=FR&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/LT": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=LT&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/LV": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=LV&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/NL": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=NL&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/NO1": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=NO1&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/NO2": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=NO2&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/NO3": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=NO3&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/NO4": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=NO4&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/NO5": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=NO5&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/PL": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=PL&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/PT": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=PT&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/SE1": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=SE1&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/SE2": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=SE2&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/SE3": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=SE3&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/SE4": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /price?bzn=SE4&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "generation+load/at": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=at&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "generation+load/be": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=be&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "generation+load/ch": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=ch&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "generation+load/de": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=de&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "generation+load/dk": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=dk&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "generation+load/ee": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=ee&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "generation+load/es": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=es&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "generation+load/fi": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=fi&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "generation+load/fr": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=fr&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "generation+load/lt": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=lt&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "generation+load/lv": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=lv&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "generation+load/nl": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=nl&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "generation+load/no": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=no&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "generation+load/pl": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=pl&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "generation+load/pt": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=pt&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "generation+load/se": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=se&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "flows/es": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /cbpf?country=es&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "flows/pt": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /cbpf?country=pt&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "flows/fr": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /cbpf?country=fr&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "flows/de": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /cbpf?country=de&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "flows/no": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /cbpf?country=no&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "flows/se": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /cbpf?country=se&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "flows/dk": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /cbpf?country=dk&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "flows/fi": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /cbpf?country=fi&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "flows/ch": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /cbpf?country=ch&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "flows/at": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /cbpf?country=at&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "flows/be": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /cbpf?country=be&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "flows/nl": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /cbpf?country=nl&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "flows/pl": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /cbpf?country=pl&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "flows/ee": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /cbpf?country=ee&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "flows/lv": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /cbpf?country=lv&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "flows/lt": {
+      "ok": false,
+      "error": "RetryError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /cbpf?country=lt&start=2026-12-20&end=2026-12-25 (Caused by ResponseError('too many 503 error responses'))"
+    },
+    "price_da/GB (Elexon MID)": {
+      "ok": true,
+      "rows": 1192
+    },
+    "generation/gb (FUELHH)": {
+      "ok": true,
+      "rows": 2382
+    },
+    "load/gb": {
+      "ok": true,
+      "rows": 1191
+    },
+    "redata/generation_es": {
+      "ok": true,
+      "rows": 52
+    },
+    "redata/demand_es": {
+      "ok": true,
+      "rows": 52
+    },
+    "redata/exchanges_FR": {
+      "ok": true,
+      "rows": 54
+    },
+    "redata/exchanges_PT": {
+      "ok": true,
+      "rows": 54
+    },
+    "redata/exchanges_MA": {
+      "ok": true,
+      "rows": 54
+    },
+    "redata/exchanges_AD": {
+      "ok": true,
+      "rows": 54
+    },
+    "weather/gb": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather/de": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather/fr": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather/nordics": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather/iberia": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather_country/ES": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather_country/PT": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather_country/FR": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather_country/DE": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather_country/GB": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather_country/CH": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather_country/AT": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather_country/BE": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather_country/NL": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather_country/PL": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather_country/DK": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather_country/NO": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather_country/SE": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather_country/FI": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather_country/EE": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather_country/LV": {
+      "ok": true,
+      "rows": 24
+    },
+    "weather_country/LT": {
+      "ok": true,
+      "rows": 24
+    },
+    "entsoe/ntc": {
+      "ok": true,
+      "rows": 10782
+    },
+    "entsoe/reservoirs": {
+      "ok": true,
+      "rows": 42
+    },
+    "entsoe/generation_dk": {
+      "ok": false,
+      "error": "NoMatchingDataError: "
+    },
+    "entsoe/generation_zone/DK1": {
+      "ok": false,
+      "error": "NoMatchingDataError: "
+    },
+    "entsoe/load_zone/DK1": {
+      "ok": true,
+      "rows": 211
+    },
+    "entsoe/generation_zone/DK2": {
+      "ok": false,
+      "error": "NoMatchingDataError: "
+    },
+    "entsoe/load_zone/DK2": {
+      "ok": true,
+      "rows": 211
+    },
+    "entsoe/generation_zone/NO1": {
+      "ok": true,
+      "rows": 212
+    },
+    "entsoe/load_zone/NO1": {
+      "ok": true,
+      "rows": 213
+    },
+    "entsoe/generation_zone/NO2": {
+      "ok": true,
+      "rows": 212
+    },
+    "entsoe/load_zone/NO2": {
+      "ok": true,
+      "rows": 213
+    },
+    "entsoe/generation_zone/NO3": {
+      "ok": true,
+      "rows": 212
+    },
+    "entsoe/load_zone/NO3": {
+      "ok": true,
+      "rows": 213
+    },
+    "entsoe/generation_zone/NO4": {
+      "ok": true,
+      "rows": 212
+    },
+    "entsoe/load_zone/NO4": {
+      "ok": true,
+      "rows": 213
+    },
+    "entsoe/generation_zone/NO5": {
+      "ok": true,
+      "rows": 212
+    },
+    "entsoe/load_zone/NO5": {
+      "ok": true,
+      "rows": 213
+    },
+    "entsoe/generation_zone/SE1": {
+      "ok": true,
+      "rows": 213
+    },
+    "entsoe/load_zone/SE1": {
+      "ok": true,
+      "rows": 213
+    },
+    "entsoe/generation_zone/SE2": {
+      "ok": true,
+      "rows": 213
+    },
+    "entsoe/load_zone/SE2": {
+      "ok": true,
+      "rows": 213
+    },
+    "entsoe/generation_zone/SE3": {
+      "ok": true,
+      "rows": 213
+    },
+    "entsoe/load_zone/SE3": {
+      "ok": true,
+      "rows": 213
+    },
+    "entsoe/generation_zone/SE4": {
+      "ok": true,
+      "rows": 213
+    },
+    "entsoe/load_zone/SE4": {
+      "ok": true,
+      "rows": 213
+    }
+  }
+}
